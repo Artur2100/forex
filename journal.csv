@@ -1,3 +1,10 @@
 id,created_utc,symbol,direction,source,entry,sl,tp,status,outcome_r,resolved_utc,bars_to_resolution,notes
 USD/JPY|LONG|2026-11-26T14:00:00+00:00,2026-11-26T15:27:54.771680+00:00,USD/JPY,LONG,Yahoo Finance,159.201004,158.9950251,159.8189408,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
 EUR/USD|SHORT|2026-11-27T17:00:00+00:00,2026-11-27T18:12:36.229442+00:00,EUR/USD,SHORT,Yahoo Finance,1.093972206,1.095355682,1.089821779,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
+EUR/USD|SHORT|2026-11-30T07:00:00+00:00,2026-11-30T08:14:09.975097+00:00,EUR/USD,SHORT,Yahoo Finance,1.091703057,1.092959328,1.087934246,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
+GBP/USD|SHORT|2026-11-30T07:00:00+00:00,2026-11-30T08:14:09.975113+00:00,GBP/USD,SHORT,Yahoo Finance,1.307377458,1.308768016,1.303205783,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
+USD/JPY|LONG|2026-11-30T07:00:00+00:00,2026-11-30T08:14:09.975125+00:00,USD/JPY,LONG,Yahoo Finance,159.6190033,159.442772,160.1476971,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
+NZD/USD|SHORT|2026-11-30T07:00:00+00:00,2026-11-30T08:14:09.975137+00:00,NZD/USD,SHORT,Yahoo Finance,0.5445436835,0.5454955135,0.5416881936,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
+EUR/GBP|SHORT|2026-11-30T07:00:00+00:00,2026-11-30T08:14:09.975146+00:00,EUR/GBP,SHORT,Yahoo Finance,0.8348799944,0.8356141814,0.8326774333,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
+EUR/JPY|SHORT|2026-11-30T07:00:00+00:00,2026-11-30T08:14:09.975155+00:00,EUR/JPY,SHORT,Yahoo Finance,174.2299957,174.5039383,173.4081679,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
+NZD/JPY|SHORT|2026-11-30T07:00:00+00:00,2026-11-30T08:14:09.975164+00:00,NZD/JPY,SHORT,Yahoo Finance,86.90200043,87.09011507,86.33765649,OPEN,,,,Hypothetical alert; assumes entry at completed H1 close; not a real executed trade.
