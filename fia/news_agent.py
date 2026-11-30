@@ -8,10 +8,10 @@ from .config import NEWS_FEEDS, NEWS_MAX_AGE_HOURS, NEWS_MAX_ITEMS, NEWS_MAX_ITE
 
 # Only specific monetary-policy decisions and top-tier scheduled macro releases qualify as HIGH.
 HIGH_RULES = (
-    (r"\b(rate decision|interest rate decision|policy rate decision)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
-    (r"\b(fomc statement|fomc minutes|federal reserve rate decision|federal funds rate)\b", {"USD", "XAU"}),
+    (r"\b(rate decision|interest rate decision|policy rate decision)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
+    (r"\b(fomc statement|fomc minutes|federal reserve rate decision|federal funds rate)\b", {"USD"}),
     (r"\b(ecb rate decision|monetary policy decision|bank of england rate decision|bank of japan rate decision|bank of canada rate decision|rba rate decision|snb rate decision)\b", {"EUR", "GBP", "JPY", "CAD", "AUD", "CHF"}),
-    (r"\b(consumer price index|cpi (?:m/?m|y/?y|inflation)|core cpi|inflation rate)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "XAU"}),
+    (r"\b(consumer price index|cpi (?:m/?m|y/?y|inflation)|core cpi|inflation rate)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
     (r"\b(non[- ]farm payrolls|employment situation|unemployment rate|jobs report)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
     (r"\b(core pce|personal consumption expenditures price index)\b", {"USD", "XAU"}),
     (r"\b(gdp (?:growth|estimate|q/?q|annualized)|gross domestic product)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
@@ -31,6 +31,7 @@ SOURCE_ASSETS = {
     "reserve bank of australia": {"AUD"},
     "swiss national bank": {"CHF"},
     "european central bank": {"EUR"},
+    "reserve bank of new zealand": {"NZD"},
 }
 
 
