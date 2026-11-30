@@ -29,7 +29,7 @@ SOURCE_ASSETS = {
     "bank of england": {"GBP"},
     "bank of canada": {"CAD"},
     "reserve bank of australia": {"AUD"},
-    "swiss national bank": {"CHF", "NZD"},
+    "swiss national bank": {"CHF"},
     "european central bank": {"EUR"},
     "reserve bank of new zealand": {"NZD"},
 }
