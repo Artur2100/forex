@@ -3,7 +3,8 @@ from unittest.mock import Mock
 
 import requests
 
-from fia.calendar_agent import EconomicCalendarAgent
+from fia.calendar_agent import EconomicCalendarAgent, SYMBOL_CURRENCIES
+from fia.config import SYMBOLS
 
 
 class CalendarTests(unittest.TestCase):
@@ -39,9 +40,25 @@ class CalendarTests(unittest.TestCase):
         self.assertTrue(self.agent.risk_for_symbol("GBP/USD", result)["blocked"])
 
     def test_calendar_failure_fails_closed(self):
-        risk = self.agent.risk_for_symbol("XAU/USD", {"ready": False, "errors": ["timeout"]})
+        risk = self.agent.risk_for_symbol("EUR/USD", {"ready": False, "errors": ["timeout"]})
         self.assertTrue(risk["blocked"])
         self.assertEqual(risk["status"], "UNKNOWN")
+
+
+    def test_calendar_mapping_covers_exactly_all_configured_fx_pairs(self):
+        self.assertEqual(set(SYMBOL_CURRENCIES), set(SYMBOLS))
+        self.assertEqual(len(SYMBOLS), 16)
+        self.assertNotIn("XAU/USD", SYMBOLS)
+
+    def test_nzd_calendar_event_blocks_nzd_pairs(self):
+        now = 1_800_000_000
+        result = {"ready": True, "server_time": now, "events": [{
+            "ts": now + 20 * 60, "currency": "NZD", "impact": "high",
+            "title": "RBNZ decision", "status": "scheduled",
+        }]}
+        self.assertTrue(self.agent.risk_for_symbol("NZD/USD", result)["blocked"])
+        self.assertTrue(self.agent.risk_for_symbol("AUD/NZD", result)["blocked"])
+        self.assertFalse(self.agent.risk_for_symbol("EUR/USD", result)["blocked"])
 
     def test_retries_temporary_timeout(self):
         response = Mock(status_code=200)
