@@ -35,6 +35,7 @@ NEWS_FEEDS = [
     "https://www.rba.gov.au/rss/rss-cb-media-releases.xml",
     "https://www.bankofengland.co.uk/rss/news",
     "https://www.boj.or.jp/en/rss/whatsnew.xml",
+    "https://www.rbnz.govt.nz/rss/news.xml",
     "https://www.bls.gov/feed/news_release/empsit.rss",
     "https://www.bls.gov/feed/news_release/cpi.rss",
 ]
