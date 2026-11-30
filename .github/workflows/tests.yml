@@ -3,7 +3,7 @@ name: Forex Intelligence Tests
 on:
   push:
     branches:
-      - forex-swing-v2
+      - forex-swing-v3
   pull_request:
     branches:
       - main
