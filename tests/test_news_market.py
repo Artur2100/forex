@@ -12,7 +12,7 @@ class NewsClassificationTests(unittest.TestCase):
         impact, assets, topics = classify("Consumer Price Index increases more than expected", "BLS")
         self.assertEqual(impact, "HIGH")
         self.assertIn("USD", assets)
-        self.assertIn("NZD", assets)
+        self.assertNotIn("NZD", assets)
 
 
     def test_new_zealand_rate_decision_is_high_impact(self):
