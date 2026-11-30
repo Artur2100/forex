@@ -4,9 +4,12 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - forex-swing-v2
+      - main
     paths:
       - ".github/workflows/scan.yml"
+      - "fia/**"
+      - "tests/**"
+      - "requirements.txt"
   schedule:
     - cron: "*/15 * * * *"
 
