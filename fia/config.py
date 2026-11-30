@@ -10,7 +10,6 @@ SYMBOLS = {
     "EUR/JPY": "EURJPY=X",
     "GBP/JPY": "GBPJPY=X",
     "AUD/JPY": "AUDJPY=X",
-    "NZD/JPY": "NZDJPY=X",
     "GBP/CHF": "GBPCHF=X",
     "EUR/AUD": "EURAUD=X",
     "GBP/AUD": "GBPAUD=X",
@@ -58,3 +57,6 @@ MIN_TREND_ALIGNMENT = 2
 ATR_STOP_MULTIPLIER = 1.5
 TARGET_R_MULTIPLE = 3.0
 RISK_PER_TRADE_PCT = 1.0
+
+# Stable Telegram/list numbering follows the insertion order of SYMBOLS.
+SYMBOL_NUMBERS = {symbol: index for index, symbol in enumerate(SYMBOLS, start=1)}
