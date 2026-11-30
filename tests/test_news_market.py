@@ -12,7 +12,13 @@ class NewsClassificationTests(unittest.TestCase):
         impact, assets, topics = classify("Consumer Price Index increases more than expected", "BLS")
         self.assertEqual(impact, "HIGH")
         self.assertIn("USD", assets)
-        self.assertIn("XAU", assets)
+        self.assertIn("NZD", assets)
+
+
+    def test_new_zealand_rate_decision_is_high_impact(self):
+        impact, assets, _ = classify("Reserve Bank of New Zealand rate decision", "RBNZ")
+        self.assertEqual(impact, "HIGH")
+        self.assertIn("NZD", assets)
 
     def test_irrelevant_press_release_is_low_priority(self):
         impact, assets, _ = classify("Federal Reserve announces College Fed Challenge winners", "Federal Reserve")
@@ -43,7 +49,7 @@ class NewsClassificationTests(unittest.TestCase):
         self.assertIn("GBP", assets)
 
 
-class GoldDataFreshnessTests(unittest.TestCase):
+class MarketDataFreshnessTests(unittest.TestCase):
     def test_recent_completed_hourly_candle_is_fresh(self):
         now = datetime.now(timezone.utc)
         stamp = now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
