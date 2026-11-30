@@ -12,9 +12,9 @@ HIGH_RULES = (
     (r"\b(fomc statement|fomc minutes|federal reserve rate decision|federal funds rate)\b", {"USD"}),
     (r"\b(ecb rate decision|monetary policy decision|bank of england rate decision|bank of japan rate decision|bank of canada rate decision|rba rate decision|snb rate decision|reserve bank of new zealand rate decision)\b", {"EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "NZD"}),
     (r"\b(consumer price index|cpi (?:m/?m|y/?y|inflation)|core cpi|inflation rate)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
-    (r"\b(non[- ]farm payrolls|employment situation|unemployment rate|jobs report)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
+    (r"\b(non[- ]farm payrolls|employment situation|unemployment rate|jobs report)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
     (r"\b(core pce|personal consumption expenditures price index)\b", {"USD"}),
-    (r"\b(gdp (?:growth|estimate|q/?q|annualized)|gross domestic product)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
+    (r"\b(gdp (?:growth|estimate|q/?q|annualized)|gross domestic product)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
     (r"\b(central bank governor speech|governor .* speech|president .* speech|press conference following .* rate decision)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
 )
 MEDIUM_RULES = (
@@ -29,7 +29,7 @@ SOURCE_ASSETS = {
     "bank of england": {"GBP"},
     "bank of canada": {"CAD"},
     "reserve bank of australia": {"AUD"},
-    "swiss national bank": {"CHF"},
+    "swiss national bank": {"CHF", "NZD"},
     "european central bank": {"EUR"},
     "reserve bank of new zealand": {"NZD"},
 }
