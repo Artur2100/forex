@@ -42,10 +42,6 @@ def main():
         if market_errors or technical_errors or decision["status"] not in ("TECHNICAL_PREALERT", "NO_SETUP"):
             details = "; ".join(market_errors + list(technical_errors.values()))
             diagnostics.append(f"• {symbol}: {decision['status']} — {decision.get('reason', details or 'нет подтверждённого сетапа')}")
-        if symbol == "XAU/USD":
-            used = sorted({frame.attrs.get("source_symbol", "unknown") for frame in frames.values()})
-            label = "Yahoo spot XAUUSD=X" if used and used == ["XAUUSD=X"] else f"source/proxy: {', '.join(used) or 'unavailable'}"
-            diagnostics.append(f"• XAU/USD data source: {label}")
 
     # Day Trading runs independently but reuses the already-fetched H4/H1 context and shared calendar/news checks.
     day_decisions = run_day_agent(
