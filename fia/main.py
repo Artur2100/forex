@@ -41,10 +41,6 @@ def main():
         if market_errors or technical_errors or decision["status"] not in ("TECHNICAL_PREALERT", "NO_SETUP"):
             details = "; ".join(market_errors + list(technical_errors.values()))
             diagnostics.append(f"• {symbol}: {decision['status']} — {decision.get('reason', details or 'нет подтверждённого сетапа')}")
-        if symbol == "XAU/USD":
-            used = sorted({frame.attrs.get("source_symbol", "unknown") for frame in frames.values()})
-            label = "Yahoo spot XAUUSD=X" if used and used == ["XAUUSD=X"] else f"source/proxy: {', '.join(used) or 'unavailable'}"
-            diagnostics.append(f"• XAU/USD data source: {label}")
 
     correlation = correlation_agent.analyze({s: v["technical"] for s, v in symbol_results.items()})
     frames_by_symbol = {s: v["frames"] for s, v in symbol_results.items()}
