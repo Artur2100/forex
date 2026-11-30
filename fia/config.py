@@ -5,8 +5,16 @@ SYMBOLS = {
     "AUD/USD": "AUDUSD=X",
     "USD/CAD": "CAD=X",
     "USD/CHF": "CHF=X",
-    # Spot XAU/USD first; COMEX GC futures are fallback proxy only.
-    "XAU/USD": ["XAUUSD=X", "GC=F"],
+    "NZD/USD": "NZDUSD=X",
+    "EUR/GBP": "EURGBP=X",
+    "EUR/JPY": "EURJPY=X",
+    "GBP/JPY": "GBPJPY=X",
+    "AUD/JPY": "AUDJPY=X",
+    "NZD/JPY": "NZDJPY=X",
+    "GBP/CHF": "GBPCHF=X",
+    "EUR/AUD": "EURAUD=X",
+    "GBP/AUD": "GBPAUD=X",
+    "AUD/NZD": "AUDNZD=X",
 }
 
 TIMEFRAMES = {
@@ -27,6 +35,7 @@ NEWS_FEEDS = [
     "https://www.rba.gov.au/rss/rss-cb-media-releases.xml",
     "https://www.bankofengland.co.uk/rss/news",
     "https://www.boj.or.jp/en/rss/whatsnew.xml",
+    "https://www.rbnz.govt.nz/rss/news.xml",
     "https://www.bls.gov/feed/news_release/empsit.rss",
     "https://www.bls.gov/feed/news_release/cpi.rss",
 ]
@@ -38,7 +47,7 @@ NEWS_MAX_ITEMS = 40
 # ShowMyTrades public calendar API: no key; documented 15-minute cache.
 CALENDAR_URL = "https://showmytrades.com/api/public/calendar/v1"
 CALENDAR_FALLBACK_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-CALENDAR_CURRENCIES = ("USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF")
+CALENDAR_CURRENCIES = ("USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD")
 CALENDAR_DAYS_AHEAD = 7
 
 # Enable final Telegram signals; each scan still fails closed unless calendar and RSS sources are available.
