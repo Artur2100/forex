@@ -10,12 +10,12 @@ from .config import NEWS_FEEDS, NEWS_MAX_AGE_HOURS, NEWS_MAX_ITEMS, NEWS_MAX_ITE
 HIGH_RULES = (
     (r"\b(rate decision|interest rate decision|policy rate decision)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
     (r"\b(fomc statement|fomc minutes|federal reserve rate decision|federal funds rate)\b", {"USD"}),
-    (r"\b(ecb rate decision|monetary policy decision|bank of england rate decision|bank of japan rate decision|bank of canada rate decision|rba rate decision|snb rate decision)\b", {"EUR", "GBP", "JPY", "CAD", "AUD", "CHF"}),
-    (r"\b(consumer price index|cpi (?:m/?m|y/?y|inflation)|core cpi|inflation rate)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
+    (r"\b(ecb rate decision|monetary policy decision|bank of england rate decision|bank of japan rate decision|bank of canada rate decision|rba rate decision|snb rate decision|reserve bank of new zealand rate decision)\b", {"EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "NZD"}),
+    (r"\b(consumer price index|cpi (?:m/?m|y/?y|inflation)|core cpi|inflation rate)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
     (r"\b(non[- ]farm payrolls|employment situation|unemployment rate|jobs report)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
-    (r"\b(core pce|personal consumption expenditures price index)\b", {"USD", "XAU"}),
+    (r"\b(core pce|personal consumption expenditures price index)\b", {"USD"}),
     (r"\b(gdp (?:growth|estimate|q/?q|annualized)|gross domestic product)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF"}),
-    (r"\b(central bank governor speech|governor .* speech|president .* speech|press conference following .* rate decision)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "XAU"}),
+    (r"\b(central bank governor speech|governor .* speech|president .* speech|press conference following .* rate decision)\b", {"USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "NZD"}),
 )
 MEDIUM_RULES = (
     r"\b(retail sales|industrial production|pmi|purchasing managers index|trade balance|average hourly earnings|wage growth|consumer confidence|business confidence|house prices|jolts job openings)\b",
@@ -24,7 +24,7 @@ LOW_VALUE_RULES = (
     r"\b(college fed challenge|award|winners|former employee|enforcement action|senior financial officers|survey results|procurement|tender|agreement to join)\b",
 )
 SOURCE_ASSETS = {
-    "federal reserve": {"USD", "XAU"},
+    "federal reserve": {"USD"},
     "bank of japan": {"JPY"},
     "bank of england": {"GBP"},
     "bank of canada": {"CAD"},
