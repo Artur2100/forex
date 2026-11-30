@@ -5,8 +5,16 @@ SYMBOLS = {
     "AUD/USD": "AUDUSD=X",
     "USD/CAD": "CAD=X",
     "USD/CHF": "CHF=X",
-    # Spot XAU/USD first; COMEX GC futures are fallback proxy only.
-    "XAU/USD": ["XAUUSD=X", "GC=F"],
+    "NZD/USD": "NZDUSD=X",
+    "EUR/GBP": "EURGBP=X",
+    "EUR/JPY": "EURJPY=X",
+    "GBP/JPY": "GBPJPY=X",
+    "AUD/JPY": "AUDJPY=X",
+    "NZD/JPY": "NZDJPY=X",
+    "GBP/CHF": "GBPCHF=X",
+    "EUR/AUD": "EURAUD=X",
+    "GBP/AUD": "GBPAUD=X",
+    "AUD/NZD": "AUDNZD=X",
 }
 
 TIMEFRAMES = {
@@ -35,10 +43,10 @@ NEWS_MAX_AGE_HOURS = 96
 NEWS_MAX_ITEMS_PER_FEED = 20
 NEWS_MAX_ITEMS = 40
 
-# ShowMyTrades public calendar API: no key; documented 15-minute cache.
+# Currencies used by all 16 monitored FX pairs.
 CALENDAR_URL = "https://showmytrades.com/api/public/calendar/v1"
 CALENDAR_FALLBACK_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-CALENDAR_CURRENCIES = ("USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF")
+CALENDAR_CURRENCIES = ("USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD")
 CALENDAR_DAYS_AHEAD = 7
 
 # Final signal gate stays closed until calendar provider, backtest and forward-test are approved.
