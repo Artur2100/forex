@@ -16,7 +16,16 @@ SYMBOL_CURRENCIES = {
     "AUD/USD": {"AUD", "USD"},
     "USD/CAD": {"USD", "CAD"},
     "USD/CHF": {"USD", "CHF"},
-    "XAU/USD": {"USD"},
+    "NZD/USD": {"NZD", "USD"},
+    "EUR/GBP": {"EUR", "GBP"},
+    "EUR/JPY": {"EUR", "JPY"},
+    "GBP/JPY": {"GBP", "JPY"},
+    "AUD/JPY": {"AUD", "JPY"},
+    "NZD/JPY": {"NZD", "JPY"},
+    "GBP/CHF": {"GBP", "CHF"},
+    "EUR/AUD": {"EUR", "AUD"},
+    "GBP/AUD": {"GBP", "AUD"},
+    "AUD/NZD": {"AUD", "NZD"},
 }
 
 WINDOWS_MINUTES = {"high": (45, 30), "medium": (20, 15)}
