@@ -21,7 +21,6 @@ SYMBOL_CURRENCIES = {
     "EUR/JPY": {"EUR", "JPY"},
     "GBP/JPY": {"GBP", "JPY"},
     "AUD/JPY": {"AUD", "JPY"},
-    "NZD/JPY": {"NZD", "JPY"},
     "GBP/CHF": {"GBP", "CHF"},
     "EUR/AUD": {"EUR", "AUD"},
     "GBP/AUD": {"GBP", "AUD"},
