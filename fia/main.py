@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from .config import SYMBOLS
+from .config import SYMBOLS, SYMBOL_NUMBERS
 from .market_agent import MarketAgent
 from .technical_agent import TechnicalAgent
 from .news_agent import NewsAgent
@@ -75,7 +75,8 @@ def main():
                 f"Stop Loss: {fmt_price(levels['stop_loss'])}\n"
                 f"Take Profit: {fmt_price(levels['take_profit'])}\n"
                 f"R:R 1:{levels['rr_target']:.0f} · риск до {levels['risk_pct_reference']:.1f}%\n"
-                "Котировка внешнего источника, не MT5. Перед входом сверь цену/спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 1% депозита. Исполнение вручную."
+                "Котировка внешнего источника, не MT5. Перед входом сверь цену/спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 1% депозита. Исполнение вручную.\n"
+                f"{SYMBOL_NUMBERS[symbol]}"
             )
             messages.append(msg)
         add_alert(journal, decision)

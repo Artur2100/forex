@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import requests
 
 from fia.calendar_agent import EconomicCalendarAgent, SYMBOL_CURRENCIES
-from fia.config import SYMBOLS
+from fia.config import SYMBOLS, SYMBOL_NUMBERS
 
 
 class CalendarTests(unittest.TestCase):
@@ -47,8 +47,12 @@ class CalendarTests(unittest.TestCase):
 
     def test_calendar_mapping_covers_exactly_all_configured_fx_pairs(self):
         self.assertEqual(set(SYMBOL_CURRENCIES), set(SYMBOLS))
-        self.assertEqual(len(SYMBOLS), 16)
+        self.assertEqual(len(SYMBOLS), 15)
+        self.assertNotIn("NZD/JPY", SYMBOLS)
         self.assertNotIn("XAU/USD", SYMBOLS)
+        self.assertEqual(list(SYMBOL_NUMBERS.values()), list(range(1, 16)))
+        self.assertEqual(SYMBOL_NUMBERS["USD/CAD"], 5)
+        self.assertEqual(SYMBOL_NUMBERS["AUD/NZD"], 15)
 
     def test_nzd_calendar_event_blocks_nzd_pairs(self):
         now = 1_800_000_000
