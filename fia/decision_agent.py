@@ -39,7 +39,11 @@ class ChiefAnalyst:
                 "reason": event_risk.get("reason", "Calendar risk window active"),
             }
 
-        levels = risk_agent.provisional_levels(direction, h1["close"], h1["atr"], h1)
+        structure = {
+            "swing_lows": d1.get("swing_lows", []) + h4.get("swing_lows", []) + h1.get("swing_lows", []),
+            "swing_highs": d1.get("swing_highs", []) + h4.get("swing_highs", []) + h1.get("swing_highs", []),
+        }
+        levels = risk_agent.provisional_levels(direction, h1["close"], h1["atr"], structure)
         if not levels:
             return {"status": "NO_VALID_STRUCTURE", "symbol": symbol, "direction": direction,
                     "reason": "No structural SL/TP pair meets minimum R:R 1:2.5"}
