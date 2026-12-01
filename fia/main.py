@@ -74,7 +74,7 @@ def main():
                 f"Вход-ориентир: {fmt_price(levels['entry_reference'])}\n"
                 f"Stop Loss: {fmt_price(levels['stop_loss'])}\n"
                 f"Take Profit: {fmt_price(levels['take_profit'])}\n"
-                f"R:R 1:{levels['rr_target']:.0f} · риск до {levels['risk_pct_reference']:.1f}%\n"
+                f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
                 "Котировка внешнего источника, не MT5. Перед входом сверь цену/спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 1% депозита. Исполнение вручную.\n"
                 f"{SYMBOL_NUMBERS[symbol]}"
             )
