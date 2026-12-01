@@ -39,8 +39,11 @@ class ChiefAnalyst:
                 "reason": event_risk.get("reason", "Calendar risk window active"),
             }
 
-        levels = risk_agent.provisional_levels(direction, h1["close"], h1["atr"])
-        if not PREALERTS_ENABLED or not levels:
+        levels = risk_agent.provisional_levels(direction, h1["close"], h1["atr"], h1)
+        if not levels:
+            return {"status": "NO_VALID_STRUCTURE", "symbol": symbol, "direction": direction,
+                    "reason": "No structural SL/TP pair meets minimum R:R 1:2.5"}
+        if not PREALERTS_ENABLED:
             return {"status": "WATCH_DISABLED", "symbol": symbol}
         gate_open = ECONOMIC_CALENDAR_VALIDATED and FINAL_SIGNALS_ENABLED and news.get("ready", False)
         if not gate_open:
