@@ -79,6 +79,20 @@ class TechnicalAgent:
 
         trend = "BULLISH" if row.ema_fast > row.ema_slow else "BEARISH" if row.ema_fast < row.ema_slow else "NEUTRAL"
         slope = "UP" if row.ema_fast > prior.ema_fast else "DOWN" if row.ema_fast < prior.ema_fast else "FLAT"
+        # Confirmed 3-left/3-right swing pivots; exclude the latest 3 bars to avoid repainting.
+        history = x.iloc[:row_pos + 1]
+        swing_lows, swing_highs = [], []
+        pivot_window = 3
+        start = max(pivot_window, len(history) - 100)
+        end = len(history) - pivot_window
+        for i in range(start, end):
+            segment = history.iloc[i-pivot_window:i+pivot_window+1]
+            candidate = history.iloc[i]
+            if candidate.low == segment.low.min() and (segment.low == candidate.low).sum() == 1:
+                swing_lows.append(float(candidate.low))
+            if candidate.high == segment.high.max() and (segment.high == candidate.high).sum() == 1:
+                swing_highs.append(float(candidate.high))
+
         values = [row.close, row.ema_fast, row.ema_slow, row.atr, row.rsi, row.adx]
         valid = all(pd.notna(v) and np.isfinite(float(v)) for v in values) and float(row.close) > 0 and float(row.atr) > 0
 
@@ -88,6 +102,7 @@ class TechnicalAgent:
             "rsi": float(row.rsi) if pd.notna(row.rsi) else None,
             "atr": float(row.atr) if pd.notna(row.atr) else None,
             "adx": float(row.adx) if pd.notna(row.adx) else None,
+            "swing_lows": swing_lows, "swing_highs": swing_highs,
             "bar_time": stamp.isoformat(), "age_hours": round(age_hours, 2),
             "fresh": age_hours >= -1 and age_hours <= max_age, "valid": valid,
         }

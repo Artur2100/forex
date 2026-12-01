@@ -15,6 +15,7 @@ class DayTradingTests(unittest.TestCase):
             "ema20": 100.2, "ema50": 99.8,
             "previous_close": 99.8, "previous_ema20": 100.1,
             "rsi": 60.0, "atr": 1.0, "adx": 24.0,
+            "swing_lows": [98.5], "swing_highs": [106.5],
             "fresh": True, "source": "EURUSD=X",
         }
 
@@ -26,7 +27,7 @@ class DayTradingTests(unittest.TestCase):
         self.assertEqual(result["status"], "DAY_FINAL_SIGNAL")
         self.assertEqual(result["direction"], "LONG")
         self.assertEqual(result["levels"]["risk_pct_reference"], 0.5)
-        self.assertEqual(result["levels"]["rr_target"], 2.0)
+        self.assertGreaterEqual(result["levels"]["rr_target"], 2.5)
 
     def test_calendar_blocks_day_signal(self):
         result = DayChiefAnalyst().decide(
@@ -52,10 +53,11 @@ class DayTradingTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "DAY_NO_SETUP")
 
-    def test_short_levels_have_two_to_one_reward_risk(self):
-        levels = DayRiskAgent().levels("SHORT", 100.0, 2.0)
-        self.assertAlmostEqual(levels["stop_loss"] - 100.0, 3.0)
-        self.assertAlmostEqual(100.0 - levels["take_profit"], 6.0)
+    def test_short_levels_require_structural_rr_at_least_2_5(self):
+        levels = DayRiskAgent().levels(
+            "SHORT", 100.0, 1.0, {"swing_lows": [95.5], "swing_highs": [101.5]}
+        )
+        self.assertGreaterEqual(levels["rr_target"], 2.5)
 
 
 if __name__ == "__main__":

@@ -6,14 +6,22 @@ from fia.journal import add_alert, summary
 
 class RiskTests(unittest.TestCase):
     def test_long_levels_have_three_to_one_reward_risk(self):
-        levels = RiskAgent().provisional_levels("LONG", 100.0, 2.0)
-        self.assertAlmostEqual(100.0 - levels["stop_loss"], 3.0)
-        self.assertAlmostEqual(levels["take_profit"] - 100.0, 9.0)
+        levels = RiskAgent().provisional_levels("LONG", 100.0, 1.0, {"swing_lows": [98.5], "swing_highs": [104.5]})
+        self.assertAlmostEqual(levels["stop_loss"], 98.35)
+        self.assertAlmostEqual(levels["take_profit"], 104.5)
+        self.assertGreaterEqual(levels["rr_target"], 2.5)
 
     def test_short_levels_have_three_to_one_reward_risk(self):
-        levels = RiskAgent().provisional_levels("SHORT", 100.0, 2.0)
-        self.assertAlmostEqual(levels["stop_loss"] - 100.0, 3.0)
-        self.assertAlmostEqual(100.0 - levels["take_profit"], 9.0)
+        levels = RiskAgent().provisional_levels("SHORT", 100.0, 1.0, {"swing_lows": [95.5], "swing_highs": [101.5]})
+        self.assertAlmostEqual(levels["stop_loss"], 101.65)
+        self.assertAlmostEqual(levels["take_profit"], 95.5)
+        self.assertGreaterEqual(levels["rr_target"], 2.5)
+
+    def test_structure_without_2_5_rr_is_rejected(self):
+        levels = RiskAgent().provisional_levels(
+            "LONG", 100.0, 1.0, {"swing_lows": [98.5], "swing_highs": [103.0]}
+        )
+        self.assertIsNone(levels)
 
     def test_missing_data_never_creates_prealert(self):
         result = ChiefAnalyst().decide("TEST", {}, {}, {}, None, RiskAgent())
@@ -49,19 +57,20 @@ class RiskTests(unittest.TestCase):
         d = {
             "symbol": "TEST", "direction": "LONG",
             "h1": {"bar_time": "2026-01-01T00:00:00+00:00"},
-            "levels": {"entry_reference": 100, "stop_loss": 99, "take_profit": 103},
+            "levels": {"entry_reference": 100, "stop_loss": 99, "take_profit": 103, "rr_target": 3.0},
         }
         rows = []
         self.assertTrue(add_alert(rows, d))
         self.assertFalse(add_alert(rows, d))
         self.assertEqual(summary(rows)["total_alerts"], 1)
+        self.assertEqual(rows[0]["rr_target"], "3.00")
 
     def test_aligned_setup_emits_final_signal_when_guards_are_ready(self):
         from fia.config import ECONOMIC_CALENDAR_VALIDATED, FINAL_SIGNALS_ENABLED
         self.assertTrue(ECONOMIC_CALENDAR_VALIDATED)
         self.assertTrue(FINAL_SIGNALS_ENABLED)
         base = {"valid": True, "fresh": True, "trend": "BULLISH", "ema_slope": "UP",
-                "rsi": 60.0, "adx": 25.0, "close": 100.0, "atr": 2.0}
+                "rsi": 60.0, "adx": 25.0, "close": 100.0, "atr": 1.0, "swing_lows": [98.5], "swing_highs": [104.5]}
         result = ChiefAnalyst().decide(
             "TEST", {"D1": dict(base), "H4": dict(base), "H1": dict(base)},
             {"ready": True}, {}, None, RiskAgent(),
@@ -69,7 +78,7 @@ class RiskTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "FINAL_SIGNAL")
         self.assertEqual(result["direction"], "LONG")
-        self.assertAlmostEqual(result["levels"]["rr_target"], 3.0)
+        self.assertGreaterEqual(result["levels"]["rr_target"], 2.5)
 
     def test_calendar_block_prevents_final_signal(self):
         base = {"valid": True, "fresh": True, "trend": "BULLISH", "ema_slope": "UP",
