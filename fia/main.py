@@ -76,7 +76,7 @@ def main():
                 f"Take Profit: {fmt_price(levels['take_profit'])}\n"
                 f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
                 "Котировка внешнего источника, не MT5. Перед входом сверь цену/спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 1% депозита. Исполнение вручную.\n"
-                f"{SYMBOL_NUMBERS[symbol]}"
+                f"{SYMBOL_NUMBERS[symbol]}\n{decision.get('quality_score', 0)}/100"
             )
             messages.append(msg)
         add_alert(journal, decision)

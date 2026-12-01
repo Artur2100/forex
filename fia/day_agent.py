@@ -9,6 +9,7 @@ import yfinance as yf
 from .notifier import send_telegram
 from .config import SYMBOL_NUMBERS, MIN_REWARD_RISK
 from .risk_agent import RiskAgent
+from .quality_agent import score_day_signal
 
 
 DAY_RISK_PCT = 0.5
@@ -174,9 +175,10 @@ class DayChiefAnalyst:
         if not levels:
             return {"status": "DAY_RR_BELOW_MIN", "symbol": symbol,
                     "reason": "No structural M15 SL/TP pair meets minimum R:R 1:2.5"}
+        quality_score = score_day_signal(direction, h4, h1, m15, levels)
         return {
             "status": "DAY_FINAL_SIGNAL", "symbol": symbol, "direction": direction,
-            "m15": m15, "levels": levels,
+            "m15": m15, "levels": levels, "quality_score": quality_score,
             "reason": "H4/H1 trend aligned; completed M15 rejection, RSI/ADX and calendar/news gates passed.",
         }
 
@@ -316,7 +318,7 @@ def run_day_agent(symbols, context_by_symbol, calendar_agent, calendar, news):
             f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
             f"M15: RSI {m15['rsi']:.1f} · ADX {m15['adx']:.1f}\n"
             "Котировка Yahoo Finance, не MT5. Проверь цену и спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 0,5% депозита. Исполнение вручную.\n"
-            f"{SYMBOL_NUMBERS[symbol]}"
+            f"{SYMBOL_NUMBERS[symbol]}\n{decision['quality_score']}/100"
         )
         add_day_alert(journal, decision)
     journal = update_day_outcomes(journal, frames_by_symbol)
