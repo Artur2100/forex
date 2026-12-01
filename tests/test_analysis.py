@@ -57,12 +57,13 @@ class RiskTests(unittest.TestCase):
         d = {
             "symbol": "TEST", "direction": "LONG",
             "h1": {"bar_time": "2026-01-01T00:00:00+00:00"},
-            "levels": {"entry_reference": 100, "stop_loss": 99, "take_profit": 103},
+            "levels": {"entry_reference": 100, "stop_loss": 99, "take_profit": 103, "rr_target": 3.0},
         }
         rows = []
         self.assertTrue(add_alert(rows, d))
         self.assertFalse(add_alert(rows, d))
         self.assertEqual(summary(rows)["total_alerts"], 1)
+        self.assertEqual(rows[0]["rr_target"], "3.00")
 
     def test_aligned_setup_emits_final_signal_when_guards_are_ready(self):
         from fia.config import ECONOMIC_CALENDAR_VALIDATED, FINAL_SIGNALS_ENABLED
