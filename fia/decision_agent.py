@@ -60,6 +60,6 @@ class ChiefAnalyst:
             }
         return {
             "status": "FINAL_SIGNAL", "symbol": symbol, "direction": direction,
-            "d1": d1, "h4": h4, "h1": h1, "levels": levels,
+            "d1": d1, "h4": h4, "h1": h1, "levels": levels, "quality_score": quality_score,
             "reason": "D1/H4/H1 alignment, EMA slope, RSI/ADX and calendar/news checks passed.",
         }
