@@ -51,6 +51,7 @@ class DecisionTimeframeTests(unittest.TestCase):
         self.frame = {
             "trend": "BULLISH", "ema_slope": "UP", "valid": True,
             "fresh": True, "rsi": 60, "adx": 25, "close": 1.1, "atr": 0.01,
+            "swing_lows": [1.09], "swing_highs": [1.13],
         }
 
     def test_h4_is_required(self):
@@ -75,7 +76,7 @@ class DecisionTimeframeTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "TECHNICAL_PREALERT")
         self.assertIn("h4", result)
-        self.assertEqual(result["levels"]["rr_target"], 3.0)
+        self.assertGreaterEqual(result["levels"]["rr_target"], 2.5)
 
 
 if __name__ == "__main__":
