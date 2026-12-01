@@ -109,7 +109,7 @@ class DayTechnicalAgent:
                 swing_lows.append(float(candidate.low))
             if candidate.high == segment.high.max() and (segment.high == candidate.high).sum() == 1:
                 swing_highs.append(float(candidate.high))
-                values = [row.close, row.ema20, row.ema50, row.rsi, row.atr, row.adx]
+        values = [row.close, row.ema20, row.ema50, row.rsi, row.atr, row.adx]
         if not all(pd.notna(v) and np.isfinite(float(v)) for v in values) or row.atr <= 0:
             raise ValueError("invalid M15 indicators")
         return {
