@@ -313,7 +313,7 @@ def run_day_agent(symbols, context_by_symbol, calendar_agent, calendar, news):
             f"Вход-ориентир: {price_fmt(levels['entry_reference'])}\n"
             f"Stop Loss: {price_fmt(levels['stop_loss'])}\n"
             f"Take Profit: {price_fmt(levels['take_profit'])}\n"
-            f"R:R 1:{levels['rr_target']:.0f} · риск до {levels['risk_pct_reference']:.1f}%\n"
+            f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
             f"M15: RSI {m15['rsi']:.1f} · ADX {m15['adx']:.1f}\n"
             "Котировка Yahoo Finance, не MT5. Проверь цену и спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 0,5% депозита. Исполнение вручную.\n"
             f"{SYMBOL_NUMBERS[symbol]}"
