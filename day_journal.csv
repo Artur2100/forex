@@ -1,1 +1,2 @@
 id,created_utc,symbol,direction,entry,sl,tp,rr_target,status,outcome_r,resolved_utc,notes
+EUR/GBP|SHORT|2026-12-01T20:30:00+00:00,2026-12-01T20:47:26.097887+00:00,EUR/GBP,SHORT,0.8344500065,0.8346630018,0.8337299824,3.38,OPEN,,,Hypothetical Day alert; not an executed trade.
