@@ -7,12 +7,12 @@ import pandas as pd
 import yfinance as yf
 
 from .notifier import send_telegram
-from .config import SYMBOL_NUMBERS
+from .config import SYMBOL_NUMBERS, MIN_REWARD_RISK
+from .risk_agent import RiskAgent
 
 
 DAY_RISK_PCT = 0.5
-DAY_RR = 2.0
-DAY_ATR_MULTIPLIER = 1.5
+DAY_RR = MIN_REWARD_RISK
 DAY_MAX_HOLD_HOURS = 24
 
 
@@ -97,7 +97,19 @@ class DayTechnicalAgent:
             stamp = stamp.tz_localize("UTC")
         else:
             stamp = stamp.tz_convert("UTC")
-        values = [row.close, row.ema20, row.ema50, row.rsi, row.atr, row.adx]
+        # Confirmed M15 swing pivots (3 candles on each side), using completed candles only.
+        swing_lows, swing_highs = [], []
+        pivot_window = 3
+        start = max(pivot_window, len(x) - 100)
+        end = len(x) - pivot_window
+        for i in range(start, end):
+            segment = x.iloc[i-pivot_window:i+pivot_window+1]
+            candidate = x.iloc[i]
+            if candidate.low == segment.low.min() and (segment.low == candidate.low).sum() == 1:
+                swing_lows.append(float(candidate.low))
+            if candidate.high == segment.high.max() and (segment.high == candidate.high).sum() == 1:
+                swing_highs.append(float(candidate.high))
+                values = [row.close, row.ema20, row.ema50, row.rsi, row.atr, row.adx]
         if not all(pd.notna(v) and np.isfinite(float(v)) for v in values) or row.atr <= 0:
             raise ValueError("invalid M15 indicators")
         return {
@@ -108,24 +120,17 @@ class DayTechnicalAgent:
             "previous_close": float(prior.close),
             "previous_ema20": float(prior.ema20),
             "rsi": float(row.rsi), "atr": float(row.atr), "adx": float(row.adx),
+            "swing_lows": swing_lows, "swing_highs": swing_highs,
             "fresh": bool(frame.attrs.get("is_fresh", False)),
             "source": frame.attrs.get("source_symbol", "unknown"),
         }
 
 
 class DayRiskAgent:
-    def levels(self, direction, price, atr):
-        if not atr or atr <= 0:
-            return None
-        distance = atr * DAY_ATR_MULTIPLIER
-        if direction == "LONG":
-            sl, tp = price - distance, price + distance * DAY_RR
-        else:
-            sl, tp = price + distance, price - distance * DAY_RR
-        return {
-            "entry_reference": price, "stop_loss": sl, "take_profit": tp,
-            "risk_pct_reference": DAY_RISK_PCT, "rr_target": DAY_RR,
-        }
+    def levels(self, direction, price, atr, structure):
+        return RiskAgent().provisional_levels(
+            direction, price, atr, structure, risk_pct=DAY_RISK_PCT
+        )
 
 
 class DayChiefAnalyst:
@@ -165,9 +170,10 @@ class DayChiefAnalyst:
             return {"status": "DAY_EVENT_BLOCK", "symbol": symbol, "reason": event_risk.get("reason", "Calendar risk")}
         if not news.get("ready"):
             return {"status": "DAY_NEWS_BLOCK", "symbol": symbol, "reason": "Official RSS news gate is unavailable"}
-        levels = risk_agent.levels(direction, m15["close"], m15["atr"])
+        levels = risk_agent.levels(direction, m15["close"], m15["atr"], m15)
         if not levels:
-            return {"status": "DAY_LEVELS_INVALID", "symbol": symbol}
+            return {"status": "DAY_RR_BELOW_MIN", "symbol": symbol,
+                    "reason": "No structural M15 SL/TP pair meets minimum R:R 1:2.5"}
         return {
             "status": "DAY_FINAL_SIGNAL", "symbol": symbol, "direction": direction,
             "m15": m15, "levels": levels,
@@ -177,7 +183,7 @@ class DayChiefAnalyst:
 
 DAY_JOURNAL_PATH = Path("day_journal.csv")
 DAY_STATE_PATH = Path("day_state.json")
-DAY_FIELDS = ["id", "created_utc", "symbol", "direction", "entry", "sl", "tp",
+DAY_FIELDS = ["id", "created_utc", "symbol", "direction", "entry", "sl", "tp", "rr_target",
               "status", "outcome_r", "resolved_utc", "notes"]
 
 
@@ -205,7 +211,7 @@ def add_day_alert(rows, decision):
         "symbol": decision["symbol"], "direction": decision["direction"],
         "entry": f"{levels['entry_reference']:.10g}",
         "sl": f"{levels['stop_loss']:.10g}", "tp": f"{levels['take_profit']:.10g}",
-        "status": "OPEN", "outcome_r": "", "resolved_utc": "",
+        "rr_target": f"{levels['rr_target']:.2f}", "status": "OPEN", "outcome_r": "", "resolved_utc": "",
         "notes": "Hypothetical Day alert; not an executed trade.",
     })
     return True
@@ -238,7 +244,7 @@ def update_day_outcomes(rows, frames_by_symbol):
             if sl_hit and tp_hit:
                 row["status"], row["outcome_r"] = "AMBIGUOUS_SAME_CANDLE", ""
             elif tp_hit:
-                row["status"], row["outcome_r"] = "TP_HIT", f"{DAY_RR:.1f}"
+                row["status"], row["outcome_r"] = "TP_HIT", f"{float(row.get('rr_target') or DAY_RR):.2f}"
             elif sl_hit:
                 row["status"], row["outcome_r"] = "SL_HIT", "-1.0"
             else:
