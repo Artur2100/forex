@@ -4,7 +4,7 @@ from pathlib import Path
 
 JOURNAL_PATH = Path("journal.csv")
 FIELDS = [
-    "id", "created_utc", "symbol", "direction", "source", "entry", "sl", "tp",
+    "id", "created_utc", "symbol", "direction", "source", "entry", "sl", "tp", "rr_target",
     "status", "outcome_r", "resolved_utc", "bars_to_resolution", "notes"
 ]
 
@@ -38,6 +38,7 @@ def add_alert(rows, decision, source="Yahoo Finance"):
         "entry": f"{levels['entry_reference']:.10g}",
         "sl": f"{levels['stop_loss']:.10g}",
         "tp": f"{levels['take_profit']:.10g}",
+        "rr_target": f"{levels['rr_target']:.2f}",
         "status": "OPEN",
         "outcome_r": "",
         "resolved_utc": "",
@@ -75,7 +76,7 @@ def update_outcomes(rows, frames_by_symbol, max_days=7):
                 row["outcome_r"] = ""
             elif tp_hit:
                 row["status"] = "TP_HIT"
-                row["outcome_r"] = "3.0"
+                row["outcome_r"] = f"{abs(tp - entry) / abs(entry - sl):.2f}"
             elif sl_hit:
                 row["status"] = "SL_HIT"
                 row["outcome_r"] = "-1.0"
