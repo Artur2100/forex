@@ -1,4 +1,5 @@
 from .config import ECONOMIC_CALENDAR_VALIDATED, FINAL_SIGNALS_ENABLED, PREALERTS_ENABLED
+from .quality_agent import score_signal
 
 
 class ChiefAnalyst:
@@ -47,13 +48,14 @@ class ChiefAnalyst:
         if not levels:
             return {"status": "NO_VALID_STRUCTURE", "symbol": symbol, "direction": direction,
                     "reason": "No structural SL/TP pair meets minimum R:R 1:2.5"}
+        quality_score = score_signal(direction, technical, levels)
         if not PREALERTS_ENABLED:
             return {"status": "WATCH_DISABLED", "symbol": symbol}
         gate_open = ECONOMIC_CALENDAR_VALIDATED and FINAL_SIGNALS_ENABLED and news.get("ready", False)
         if not gate_open:
             return {
                 "status": "TECHNICAL_PREALERT", "symbol": symbol, "direction": direction,
-                "d1": d1, "h4": h4, "h1": h1, "levels": levels,
+                "d1": d1, "h4": h4, "h1": h1, "levels": levels, "quality_score": quality_score,
                 "reason": "Технические условия совпали, но защитный шлюз данных/новостей закрыт.",
             }
         return {
