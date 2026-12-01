@@ -15,7 +15,7 @@ class DayTradingTests(unittest.TestCase):
             "ema20": 100.2, "ema50": 99.8,
             "previous_close": 99.8, "previous_ema20": 100.1,
             "rsi": 60.0, "atr": 1.0, "adx": 24.0,
-            "swing_lows": [98.5], "swing_highs": [104.5],
+            "swing_lows": [98.5], "swing_highs": [106.5],
             "fresh": True, "source": "EURUSD=X",
         }
 
