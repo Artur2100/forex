@@ -12,6 +12,7 @@ from .notifier import send_telegram
 from .state import load_state, save_state
 from .journal import load_journal, save_journal, add_alert, update_outcomes, summary as journal_summary
 from .day_agent import run_day_agent
+from .signal_freshness import signal_freshness_line
 
 
 def fmt_price(value):
@@ -76,7 +77,8 @@ def main():
                 f"Take Profit: {fmt_price(levels['take_profit'])}\n"
                 f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
                 "Котировка внешнего источника, не MT5. Перед входом сверь цену/спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 1% депозита. Исполнение вручную.\n"
-                f"{SYMBOL_NUMBERS[symbol]}\n{decision.get('quality_score', 0)}/100"
+                f"{SYMBOL_NUMBERS[symbol]}\n{decision.get('quality_score', 0)}/100\n"
+                f"{signal_freshness_line(h1['bar_time'], 60)}"
             )
             messages.append(msg)
         add_alert(journal, decision)
