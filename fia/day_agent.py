@@ -310,6 +310,7 @@ def run_day_agent(symbols, context_by_symbol, calendar_agent, calendar, news):
         levels = decision["levels"]
         side = "BUY" if decision["direction"] == "LONG" else "SELL"
         price_fmt = lambda value: f"{value:.5f}" if abs(value) < 100 else f"{value:.2f}"
+        freshness = signal_freshness_line(m15["bar_time"], 15)
         messages.append(
             "⚡ DAY TRADING — ФИНАЛЬНЫЙ СИГНАЛ\n"
             f"{symbol} · {side}\n"
@@ -317,10 +318,10 @@ def run_day_agent(symbols, context_by_symbol, calendar_agent, calendar, news):
             f"Stop Loss: {price_fmt(levels['stop_loss'])}\n"
             f"Take Profit: {price_fmt(levels['take_profit'])}\n"
             f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
+            f"{freshness}\n"
             f"M15: RSI {m15['rsi']:.1f} · ADX {m15['adx']:.1f}\n"
             "Котировка Yahoo Finance, не MT5. Проверь цену и спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 0,5% депозита. Исполнение вручную.\n"
-            f"{SYMBOL_NUMBERS[symbol]}\n{decision['quality_score']}/100\n"
-            f"{signal_freshness_line(m15['bar_time'], 15)}"
+            f"{SYMBOL_NUMBERS[symbol]}\n{decision['quality_score']}/100"
         )
         add_day_alert(journal, decision)
     journal = update_day_outcomes(journal, frames_by_symbol)
@@ -329,5 +330,8 @@ def run_day_agent(symbols, context_by_symbol, calendar_agent, calendar, news):
     import json
     for message in messages:
         send_telegram(message[:3900])
+        print("Telegram Day signal delivered with freshness line:", next(
+            (line for line in message.splitlines() if line.startswith("Актуальность:")), "MISSING"
+        ))
     DAY_STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
     return decisions
