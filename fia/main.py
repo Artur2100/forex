@@ -69,6 +69,7 @@ def main():
             side = "BUY" if decision["direction"] == "LONG" else "SELL"
             final_signal = decision["status"] == "FINAL_SIGNAL"
             heading = "📣 ТОРГОВЫЙ СИГНАЛ" if final_signal else "👀 ПРЕДВАРИТЕЛЬНОЕ НАБЛЮДЕНИЕ"
+            freshness = signal_freshness_line(h1["bar_time"], 60)
             msg = (
                 f"{heading}\n"
                 f"{symbol} · {side}\n"
@@ -76,9 +77,9 @@ def main():
                 f"Stop Loss: {fmt_price(levels['stop_loss'])}\n"
                 f"Take Profit: {fmt_price(levels['take_profit'])}\n"
                 f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
+                f"{freshness}\n"
                 "Котировка внешнего источника, не MT5. Перед входом сверь цену/спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 1% депозита. Исполнение вручную.\n"
-                f"{SYMBOL_NUMBERS[symbol]}\n{decision.get('quality_score', 0)}/100\n"
-                f"{signal_freshness_line(h1['bar_time'], 60)}"
+                f"{SYMBOL_NUMBERS[symbol]}\n{decision.get('quality_score', 0)}/100"
             )
             messages.append(msg)
         add_alert(journal, decision)
@@ -120,6 +121,9 @@ def main():
     send_telegram(digest[:3900])
     for msg in messages:
         send_telegram(msg[:3900])
+        print("Telegram signal delivered with freshness line:", next(
+            (line for line in msg.splitlines() if line.startswith("Актуальность:")), "MISSING"
+        ))
 
 
 if __name__ == "__main__":
