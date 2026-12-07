@@ -23,6 +23,9 @@ class StructureAgent:
         else:
             now = now.tz_convert('UTC')
         if timeframe == "D1":
+            if as_of is not None:
+                cutoff = now.floor("D") - pd.Timedelta(days=1)
+                return x.loc[x.index <= cutoff]
             return x.iloc[:-1] if len(x) > 1 else x.iloc[:0]
         if timeframe == "H4":
             return x.loc[x.index <= now.floor("4h") - pd.Timedelta(hours=4)]
