@@ -75,7 +75,7 @@ def main():
             msg=(f"{heading}\n{symbol} · {side}\nСтратегия: {strategy}\n"
                  f"Entry: {fmt_price(levels['entry_reference'])}\nStop Loss: {fmt_price(levels['stop_loss'])}\n"
                  f"Take Profit: {fmt_price(levels['take_profit'])}\nR:R 1:{levels['rr_target']:.2f} · риск до {signal_risk_pct:.1f}%\n"
-                 f"Score: {decision[\'quality_score\']}/100 · Confluence: +{decision.get(\'confluence_bonus\',0)} ({decision.get(\'confluence_hits\',0)}/{decision.get(\'confluence_total\',6)})\\n{macro_line}\\n"
+                 f"Score: {decision['quality_score']}/100 · Confluence: +{decision.get('confluence_bonus',0)} ({decision.get('confluence_hits',0)}/{decision.get('confluence_total',6)})\n{macro_line}\n"
                  f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}\n"
                  f"Ретест H1: {'да' if h1s.get('retest_confirmed') else 'нет'}\n{freshness}\n"
                  "Котировка внешнего источника, не MT5. Сверь цену/спред у брокера; объём рассчитай так, "
