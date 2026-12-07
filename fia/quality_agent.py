@@ -1,4 +1,4 @@
-def score_signal(direction, frames, levels, structure=None, setup_type=None, macro_bias=None):
+def score_signal(direction, frames, levels, structure=None, setup_type=None, macro_bias=None, confluence_bonus=0):
     """0-100 heuristic quality display, never a rejection threshold or win probability."""
     structure=structure or {}
     d1,h4,h1=(structure.get(k) or {} for k in ("D1","H4","H1"))
@@ -26,6 +26,7 @@ def score_signal(direction, frames, levels, structure=None, setup_type=None, mac
     macro_direction=(macro_bias or {}).get("direction")
     if macro_direction==direction: score+=10
     elif macro_direction is None: score+=5
+    score += max(0, min(12, int(confluence_bonus or 0)))
     return max(0,min(100,int(score)))
 
 def score_day_signal(direction,h4,h1,m15,levels):
