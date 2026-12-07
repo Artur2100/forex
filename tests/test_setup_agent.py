@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pandas as pd
 
 from fia.setup_agent import SetupAgent
+import fia.main  # Import-time syntax and wiring check for the production scanner
 
 
 class SetupAgentTests(unittest.TestCase):
