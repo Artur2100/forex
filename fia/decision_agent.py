@@ -3,7 +3,6 @@ from .quality_agent import score_signal
 
 class ChiefAnalyst:
     name = "Chief Trading Analyst"
-    MIN_SETUP_SCORE = 75
 
     @staticmethod
     def _merged_structure(structure):
@@ -78,10 +77,6 @@ class ChiefAnalyst:
             return {"status": "NO_VALID_STRUCTURE", "symbol": symbol, "direction": direction,
                     "setup_type": setup_type, "reason": "No structural SL/TP pair meets minimum R:R 1:2.5"}
         quality_score = score_signal(direction, technical, levels, structure, setup_type)
-        if quality_score < self.MIN_SETUP_SCORE:
-            return {"status": "QUALITY_FILTERED", "symbol": symbol, "direction": direction,
-                    "setup_type": setup_type, "quality_score": quality_score,
-                    "reason": f"Setup score {quality_score}/100 is below {self.MIN_SETUP_SCORE}/100"}
         if not PREALERTS_ENABLED:
             return {"status": "WATCH_DISABLED", "symbol": symbol}
         gate_open = (ECONOMIC_CALENDAR_VALIDATED and FINAL_SIGNALS_ENABLED
