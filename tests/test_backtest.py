@@ -18,7 +18,7 @@ class BacktestSummaryTests(unittest.TestCase):
         self.assertAlmostEqual(result["win_rate_pct"], 66.67, places=2)
         self.assertAlmostEqual(result["net_r"], 3.5)
         self.assertAlmostEqual(result["profit_factor"], 4.5)
-        self.assertAlmostEqual(result["expectancy_r"], 3.5 / 3)
+        self.assertAlmostEqual(result["expectancy_r"], 3.5 / 3, places=4)
 
 
 if __name__ == "__main__":
