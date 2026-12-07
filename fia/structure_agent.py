@@ -10,14 +10,18 @@ class StructureAgent:
     LOOKBACK = 8
 
     @staticmethod
-    def _closed_frame(frame, timeframe):
+    def _closed_frame(frame, timeframe, as_of=None):
         if frame is None or frame.empty:
             return pd.DataFrame()
         x = frame.copy().sort_index()
         idx = pd.DatetimeIndex(x.index)
         x.index = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
         x = x[~x.index.duplicated(keep="last")]
-        now = pd.Timestamp(datetime.now(timezone.utc))
+        now = pd.Timestamp(as_of or datetime.now(timezone.utc))
+        if now.tzinfo is None:
+            now = now.tz_localize('UTC')
+        else:
+            now = now.tz_convert('UTC')
         if timeframe == "D1":
             return x.iloc[:-1] if len(x) > 1 else x.iloc[:0]
         if timeframe == "H4":
@@ -26,8 +30,8 @@ class StructureAgent:
             return x.loc[x.index <= now.floor("h") - pd.Timedelta(hours=1)]
         raise ValueError(f"Unsupported timeframe: {timeframe}")
 
-    def analyze_frame(self, frame, timeframe):
-        x = self._closed_frame(frame, timeframe)
+    def analyze_frame(self, frame, timeframe, as_of=None):
+        x = self._closed_frame(frame, timeframe, as_of=as_of)
         if len(x) < 30:
             raise ValueError(f"Not enough completed {timeframe} candles for structure analysis")
         for col in ("open", "high", "low", "close"):
@@ -105,11 +109,11 @@ class StructureAgent:
             "fresh": bool(frame.attrs.get("is_fresh", True)),
         }
 
-    def analyze(self, frames):
+    def analyze(self, frames, as_of=None):
         result, errors = {}, {}
         for timeframe in ("D1", "H4", "H1"):
             try:
-                result[timeframe] = self.analyze_frame(frames.get(timeframe), timeframe)
+                result[timeframe] = self.analyze_frame(frames.get(timeframe), timeframe, as_of=as_of)
             except Exception as exc:
                 errors[timeframe] = str(exc)
         return result, errors
