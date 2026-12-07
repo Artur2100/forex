@@ -116,6 +116,7 @@ class ChiefAnalyst:
         return {"status":"FINAL_SIGNAL" if gate_open else "TECHNICAL_PREALERT","symbol":symbol,
                 "direction":direction,"setup_type":setup_type,"d1":d1,"h4":h4,"h1":h1,"levels":levels,
                 "quality_score":score,"structure":structure,"macro_bias":macro_bias,
-                "setup_meta":setup_meta,"confluence_bonus":confluence_bonus,\n                "confluence_hits":confluence_hits,"confluence_total":confluence_total,
+                "setup_meta":setup_meta,"confluence_bonus":confluence_bonus,
+                "confluence_hits":confluence_hits,"confluence_total":confluence_total,
                 "reason":"Technical structure and macro/news direction aligned or macro neutral; calendar and risk checks passed." if gate_open
                          else "Technical setup confirmed; full news/calendar gate is not validated."}
