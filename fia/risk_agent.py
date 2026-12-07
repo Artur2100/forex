@@ -59,7 +59,8 @@ class RiskAgent:
             tp = targets[0]
 
         gross_rr = abs(tp - entry) / abs(entry - sl)
-        estimated_net_rr = net_reward_risk(entry, sl, tp, symbol) if symbol else gross_rr
+        estimated_net_rr = (net_reward_risk(entry, sl, tp, symbol)
+                            if symbol in BROKER_SPREAD_REFERENCE_PIPS else gross_rr)
         if estimated_net_rr is None or estimated_net_rr + 1e-9 < MIN_REWARD_RISK:
             return None
 
