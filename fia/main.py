@@ -14,6 +14,7 @@ from .state import load_state, save_state
 from .journal import load_journal, save_journal, add_alert, update_outcomes, summary as journal_summary
 from .day_agent import run_day_agent
 from .signal_freshness import signal_freshness_line
+from .execution_costs import execution_reference
 
 def fmt_price(value):
     return "n/a" if value is None else (f"{value:.5f}" if abs(value)<100 else f"{value:.2f}")
@@ -70,15 +71,21 @@ def main():
             structure=decision["structure"]
             h4s,h1s=structure["H4"],structure["H1"]
             freshness=signal_freshness_line(h1["bar_time"],60)
+            execution=execution_reference(symbol,levels["entry_reference"],levels["stop_loss"],decision["direction"])
             mb=decision.get("macro_bias",{})
             macro_line=f"Макро: {mb.get('direction') or 'NEUTRAL'} · база {mb.get('base','NEUTRAL')} / котировка {mb.get('quote','NEUTRAL')}"
             msg=(f"{heading}\n{symbol} · {side}\nСтратегия: {strategy}\n"
                  f"Entry: {fmt_price(levels['entry_reference'])}\nStop Loss: {fmt_price(levels['stop_loss'])}\n"
                  f"Take Profit: {fmt_price(levels['take_profit'])}\nR:R 1:{levels['rr_target']:.2f} · риск до {signal_risk_pct:.1f}%\n"
                  f"Score: {decision['quality_score']}/100 · Confluence: +{decision.get('confluence_bonus',0)} ({decision.get('confluence_hits',0)}/{decision.get('confluence_total',6)})\n{macro_line}\n"
+                  + (f"Альфа-Форекс: справочный спред {execution['spread_reference_pips']:.1f} пипса (не live)\n"
+                    f"Спред / SL: {execution['spread_to_sl_pct']:.1f}% · оценка ширины спреда на 0.01 лота: {execution['spread_width_cost_quote']:.4f} {execution['quote_currency']}\n"
+                    f"Движение Entry→SL на 0.01 лота: {execution['entry_to_sl_movement_quote']:.4f} {execution['quote_currency']} (без конвертации/комиссии/проскальзывания)\n"
+                    f"SL проверяется по {execution['stop_trigger_side']}\n" if execution else
+                    "Альфа-Форекс: справочный спред недоступен; проверь Bid/Ask в MT5\n")
                  f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}\n"
                  f"Ретест H1: {'да' if h1s.get('retest_confirmed') else 'нет'}\n{freshness}\n"
-                 "Котировка внешнего источника, не MT5. Сверь цену/спред у брокера; объём рассчитай так, "
+                 "Котировка внешнего источника, не MT5. Справочный спред не является текущим Bid/Ask; перед входом проверь обе цены в MT5. Объём рассчитай так, "
                  "чтобы риск по SL не превышал указанный лимит. Исполнение вручную.\n"
                  f"{SYMBOL_NUMBERS[symbol]}")
             messages.append(msg)
