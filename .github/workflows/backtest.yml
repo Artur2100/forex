@@ -1,0 +1,48 @@
+name: Forex Scanner v3 Backtest
+
+on:
+  push:
+    branches:
+      - forex-scanner-v3
+      - forex-production-ready
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      spread_pips:
+        description: Assumed round-trip spread in pips
+        required: true
+        default: "1.5"
+      max_hold:
+        description: Maximum holding period in H1 bars
+        required: true
+        default: "168"
+
+permissions:
+  contents: read
+
+jobs:
+  historical-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run historical replay
+        env:
+          SPREAD_PIPS: ${{ inputs.spread_pips || '1.5' }}
+          MAX_HOLD: ${{ inputs.max_hold || '168' }}
+        run: |
+          python -m fia.backtest --spread-pips "$SPREAD_PIPS" --max-hold "$MAX_HOLD"
+      - name: Upload backtest report
+        uses: actions/upload-artifact@v4
+        with:
+          name: forex-scanner-v3-backtest
+          path: backtest_results/
+          if-no-files-found: error
