@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from .config import SYMBOLS, SYMBOL_NUMBERS, MAX_FINAL_SIGNAL_AGE_MINUTES
+from .config import SYMBOLS, SYMBOL_NUMBERS
 from .market_agent import MarketAgent
 from .technical_agent import TechnicalAgent
 from .structure_agent import StructureAgent
@@ -71,11 +71,6 @@ def main():
             continue
         symbol, h1 = decision["symbol"], decision["h1"]
         age_minutes = signal_age_minutes(h1["bar_time"], 60)
-        if age_minutes > MAX_FINAL_SIGNAL_AGE_MINUTES:
-            diagnostics.append(
-                f"• {symbol}: STALE_SIGNAL_SUPPRESSED — источник старше {MAX_FINAL_SIGNAL_AGE_MINUTES} мин ({age_minutes} мин)"
-            )
-            continue
         key = f"{symbol}|{decision['direction']}|{h1['bar_time']}"
         signal_key = ("FINAL|" if decision["status"] == "FINAL_SIGNAL" else "PRE|") + key
         if signal_key not in state.get("sent", []):
