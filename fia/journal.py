@@ -4,7 +4,7 @@ from pathlib import Path
 
 JOURNAL_PATH = Path("journal.csv")
 FIELDS = [
-    "id", "created_utc", "symbol", "direction", "source", "entry", "sl", "tp", "rr_target",
+    "id", "created_utc", "symbol", "direction", "strategy", "source", "entry", "sl", "tp", "rr_target",
     "status", "outcome_r", "resolved_utc", "bars_to_resolution", "notes"
 ]
 
@@ -34,6 +34,7 @@ def add_alert(rows, decision, source="Yahoo Finance"):
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "symbol": decision["symbol"],
         "direction": decision["direction"],
+        "strategy": decision.get("setup_type", "LEGACY"),
         "source": source,
         "entry": f"{levels['entry_reference']:.10g}",
         "sl": f"{levels['stop_loss']:.10g}",
@@ -91,19 +92,20 @@ def update_outcomes(rows, frames_by_symbol, max_days=7):
             row["notes"] += " No TP/SL touch detected in available data within 7 days."
     return rows
 
-def summary(rows):
-    closed = [r for r in rows if r["status"] in ("TP_HIT", "SL_HIT")]
+def summary(rows, strategy=None):
+    selected = [r for r in rows if strategy is None or r.get("strategy", "LEGACY") == strategy]
+    closed = [r for r in selected if r["status"] in ("TP_HIT", "SL_HIT")]
     wins = sum(r["status"] == "TP_HIT" for r in closed)
     losses = sum(r["status"] == "SL_HIT" for r in closed)
     decided = wins + losses
     total_r = sum(float(r["outcome_r"]) for r in closed)
     return {
-        "total_alerts": len(rows),
-        "open": sum(r["status"] == "OPEN" for r in rows),
+        "total_alerts": len(selected),
+        "open": sum(r["status"] == "OPEN" for r in selected),
         "wins": wins,
         "losses": losses,
-        "ambiguous": sum(r["status"] == "AMBIGUOUS_SAME_CANDLE" for r in rows),
-        "expired": sum(r["status"] == "EXPIRED_7D" for r in rows),
+        "ambiguous": sum(r["status"] == "AMBIGUOUS_SAME_CANDLE" for r in selected),
+        "expired": sum(r["status"] == "EXPIRED_7D" for r in selected),
         "win_rate_pct": (wins / decided * 100) if decided else None,
         "net_r": total_r,
         "closed": decided
