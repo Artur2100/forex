@@ -29,6 +29,7 @@ PREALERTS_ENABLED = True
 MIN_TREND_ALIGNMENT = 2
 MIN_REWARD_RISK = 2.0
 RISK_PER_TRADE_PCT = 1.0
-# Macro direction is used only when there is explicit, currency-mapped official evidence.
+ACCOUNT_BALANCE_RUB = 28000.0
+DEFAULT_SLIPPAGE_PIPS = 0.5
 MACRO_DIRECTION_MIN_SCORE = 2
 SYMBOL_NUMBERS = {symbol: index for index, symbol in enumerate(SYMBOLS, start=1)}
