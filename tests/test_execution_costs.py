@@ -31,8 +31,6 @@ class ExecutionCostTests(unittest.TestCase):
                          round(result["recommended_lots"] * 100))
 
     def test_missing_conversion_never_fabricates_lot(self):
-        result = calculate_rub_risk("EUR/GBP", 0.85, 0.84, "LONG",
-                                    28000, conversion_rate=None)
         with patch("fia.execution_costs.quote_to_rub_rate", return_value=None):
             result = calculate_rub_risk("EUR/GBP", 0.85, 0.84, "LONG", 28000)
         self.assertEqual(result["status"], "CONVERSION_UNAVAILABLE")
