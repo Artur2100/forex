@@ -1,7 +1,6 @@
 from .config import ECONOMIC_CALENDAR_VALIDATED, FINAL_SIGNALS_ENABLED, PREALERTS_ENABLED
 from .quality_agent import score_signal
 
-
 class ChiefAnalyst:
     name = "Chief Trading Analyst"
     MIN_SETUP_SCORE = 75
@@ -30,30 +29,34 @@ class ChiefAnalyst:
 
         direction = setup_type = None
         for candidate, label in (("BULLISH", "LONG"), ("BEARISH", "SHORT")):
-            trend_context = sd1["trend"] == candidate and sh4["trend"] == candidate
-            h1_trigger = (sh1["break_direction"] == candidate and sh1["retest_confirmed"]
-                          and sh1["break_type"] in ("BOS", "BREAK"))
-            if trend_context and h1_trigger:
+            if (sd1["trend"] == candidate and sh4["trend"] == candidate
+                    and sh1["break_direction"] == candidate and sh1["retest_confirmed"]
+                    and sh1["break_type"] in ("BOS", "BREAK")):
                 direction, setup_type = label, "TREND_FOLLOWING"
                 break
-
         if direction is None:
             for candidate, label in (("BULLISH", "LONG"), ("BEARISH", "SHORT")):
-                h4_choch = (sh4["break_type"] == "CHOCH" and sh4["break_direction"] == candidate
-                            and sh4.get("bars_since_break") is not None and sh4["bars_since_break"] <= 6)
-                h1_confirm = sh1["break_direction"] == candidate and sh1["retest_confirmed"]
+                choch = (sh4["break_type"] == "CHOCH" and sh4["break_direction"] == candidate
+                         and sh4.get("bars_since_break") is not None and sh4["bars_since_break"] <= 6)
+                retest = sh1["break_direction"] == candidate and sh1["retest_confirmed"]
                 sweep = sh1.get("liquidity_sweep") == candidate or sh4.get("liquidity_sweep") == candidate
-                if h4_choch and h1_confirm and sweep:
+                if choch and retest and sweep:
                     direction, setup_type = label, "CONFIRMED_REVERSAL"
                     break
-
         if direction is None:
             return {"status": "NO_CONFIRMED_SETUP", "symbol": symbol,
                     "reason": "No aligned trend + H1 BOS retest or H4 CHoCH + H1 retest + liquidity sweep",
                     "structure": structure}
+
         if event_risk and event_risk.get("blocked"):
             return {"status": "EVENT_RISK_BLOCK", "symbol": symbol, "direction": direction,
                     "setup_type": setup_type, "reason": event_risk.get("reason", "Calendar risk window active")}
+        if macro and macro.get("status") == "READY":
+            from .macro_agent import MacroContextAgent
+            macro_risk = MacroContextAgent.risk_for_symbol(symbol, macro)
+            if macro_risk["blocked"]:
+                return {"status": "MACRO_NEWS_BLOCK", "symbol": symbol, "direction": direction,
+                        "setup_type": setup_type, "reason": macro_risk["reason"]}
 
         expected_slope = "UP" if direction == "LONG" else "DOWN"
         if h4.get("ema_slope") != expected_slope or h1.get("ema_slope") != expected_slope:
@@ -81,14 +84,15 @@ class ChiefAnalyst:
                     "reason": f"Setup score {quality_score}/100 is below {self.MIN_SETUP_SCORE}/100"}
         if not PREALERTS_ENABLED:
             return {"status": "WATCH_DISABLED", "symbol": symbol}
-        gate_open = ECONOMIC_CALENDAR_VALIDATED and FINAL_SIGNALS_ENABLED and news.get("ready", False)
+        gate_open = (ECONOMIC_CALENDAR_VALIDATED and FINAL_SIGNALS_ENABLED
+                     and news.get("ready", False) and macro.get("status") == "READY")
         result = {
             "status": "FINAL_SIGNAL" if gate_open else "TECHNICAL_PREALERT",
             "symbol": symbol, "direction": direction, "setup_type": setup_type,
             "d1": d1, "h4": h4, "h1": h1, "levels": levels,
             "quality_score": quality_score, "structure": structure,
-            "reason": "Confirmed structure, H1 retest, momentum and structural risk checks passed.",
+            "reason": "All point-in-time technical, structure, macro/news, calendar and risk checks passed."
+                      if gate_open else
+                      "Technical setup confirmed; final news/calendar/macro gate is not fully validated.",
         }
-        if not gate_open:
-            result["reason"] = "Technical setup confirmed; protected news/calendar gate is not fully open."
         return result
