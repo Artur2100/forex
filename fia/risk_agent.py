@@ -38,11 +38,14 @@ class RiskAgent:
                 return None
             entry, sl = price, valid_stops[0]
             risk_distance = entry - sl
+            # The nearest opposing structure is the first obstacle. Never skip it
+            # merely to manufacture a larger R:R at a more distant swing.
             targets = sorted(set(float(x) for x in target_highs if float(x) > entry))
-            targets = [x for x in targets if (x - entry) / risk_distance >= MIN_REWARD_RISK]
             if not targets:
                 return None
             tp = targets[0]
+            if (tp - entry) / risk_distance < MIN_REWARD_RISK:
+                return None
         else:
             resistances = sorted(float(x) for x in h4_highs if float(x) > price)
             valid_stops = [x + buffer for x in resistances
@@ -52,11 +55,14 @@ class RiskAgent:
                 return None
             entry, sl = price, valid_stops[0]
             risk_distance = sl - entry
+            # The nearest opposing structure is the first obstacle. Never skip it
+            # merely to manufacture a larger R:R at a more distant swing.
             targets = sorted(set(float(x) for x in target_lows if 0 < float(x) < entry), reverse=True)
-            targets = [x for x in targets if (entry - x) / risk_distance >= MIN_REWARD_RISK]
             if not targets:
                 return None
             tp = targets[0]
+            if (entry - tp) / risk_distance < MIN_REWARD_RISK:
+                return None
 
         gross_rr = abs(tp - entry) / abs(entry - sl)
         estimated_net_rr = (net_reward_risk(entry, sl, tp, symbol)
@@ -75,6 +81,6 @@ class RiskAgent:
             "net_rr_estimate": round(estimated_net_rr, 2),
             "max_entry_deviation": max_deviation,
             "stop_basis": "confirmed H4 swing + max(0.15 ATR, 1.5 × reference spread)",
-            "target_basis": "nearest viable opposing D1/H4 structure level",
+            "target_basis": "nearest opposing D1/H4 structure level; reject if it blocks minimum R:R",
             "note": "Net R:R is an estimate; live Bid/Ask and execution must be checked in MT5.",
         }
