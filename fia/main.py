@@ -65,7 +65,8 @@ def main():
             levels=decision["levels"]
             side="BUY" if decision["direction"]=="LONG" else "SELL"
             heading="📣 ТОРГОВЫЙ СИГНАЛ" if decision["status"]=="FINAL_SIGNAL" else "👀 ПРЕДВАРИТЕЛЬНОЕ НАБЛЮДЕНИЕ"
-            strategy="TREND FOLLOWING" if decision["setup_type"]=="TREND_FOLLOWING" else "CONFIRMED REVERSAL"
+            strategy={"TREND_FOLLOWING":"TREND FOLLOWING","CONFIRMED_REVERSAL":"CONFIRMED REVERSAL","PULLBACK_CONTINUATION":"PULLBACK CONTINUATION — ЭКСПЕРИМЕНТ"}[decision["setup_type"]]
+            signal_risk_pct=levels.get("risk_pct_reference",RISK_PER_TRADE_PCT)
             structure=decision["structure"]
             h4s,h1s=structure["H4"],structure["H1"]
             freshness=signal_freshness_line(h1["bar_time"],60)
@@ -73,12 +74,12 @@ def main():
             macro_line=f"Макро: {mb.get('direction') or 'NEUTRAL'} · база {mb.get('base','NEUTRAL')} / котировка {mb.get('quote','NEUTRAL')}"
             msg=(f"{heading}\n{symbol} · {side}\nСтратегия: {strategy}\n"
                  f"Entry: {fmt_price(levels['entry_reference'])}\nStop Loss: {fmt_price(levels['stop_loss'])}\n"
-                 f"Take Profit: {fmt_price(levels['take_profit'])}\nR:R 1:{levels['rr_target']:.2f} · риск до {RISK_PER_TRADE_PCT:.1f}%\n"
+                 f"Take Profit: {fmt_price(levels['take_profit'])}\nR:R 1:{levels['rr_target']:.2f} · риск до {signal_risk_pct:.1f}%\n"
                  f"Score: {decision['quality_score']}/100\n{macro_line}\n"
                  f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}\n"
                  f"Ретест H1: {'да' if h1s.get('retest_confirmed') else 'нет'}\n{freshness}\n"
                  "Котировка внешнего источника, не MT5. Сверь цену/спред у брокера; объём рассчитай так, "
-                 "чтобы риск по SL не превышал 1% депозита. Исполнение вручную.\n"
+                 "чтобы риск по SL не превышал указанный лимит. Исполнение вручную.\n"
                  f"{SYMBOL_NUMBERS[symbol]}")
             messages.append(msg)
         add_alert(journal,decision)
@@ -91,6 +92,7 @@ def main():
     final_count=sum(d["status"]=="FINAL_SIGNAL" for d in decision_list)
     trend_count=sum(d.get("setup_type")=="TREND_FOLLOWING" and d["status"] in eligible for d in decision_list)
     reversal_count=sum(d.get("setup_type")=="CONFIRMED_REVERSAL" and d["status"] in eligible for d in decision_list)
+    pullback_count=sum(d.get("setup_type")=="PULLBACK_CONTINUATION" and d["status"] in eligible for d in decision_list)
     digest=(f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | Trend: {trend_count} | Reversal: {reversal_count}\n"
             f"Новых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}\n"
             f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered',[]))}\n"
