@@ -98,5 +98,17 @@ class RiskTests(unittest.TestCase):
         self.assertEqual(result["status"],"EVENT_RISK_BLOCK")
 
 
+    def test_recent_macro_news_blocks_relevant_pair(self):
+        from fia.macro_agent import MacroContextAgent
+        base={"valid":True,"fresh":True,"trend":"BULLISH","ema_slope":"UP","rsi":60.0,"adx":25.0,
+              "close":100.0,"atr":1.0}
+        news={"ready":True,"items":[{"impact":"HIGH","age_hours":1.0,"assets":["USD"]}]}
+        macro=MacroContextAgent().analyze(news,{"ready":True,"provider":"test"})
+        result=ChiefAnalyst().decide("EUR/USD",
+            {"D1":dict(base),"H4":dict(base),"H1":dict(base)},
+            news,macro,None,RiskAgent(),{"blocked":False},structure=bullish_structure())
+        self.assertEqual(result["status"],"MACRO_NEWS_BLOCK")
+
+
 if __name__ == "__main__":
     unittest.main()
