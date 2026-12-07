@@ -1,6 +1,9 @@
 name: Forex Scanner v3 Backtest
 
 on:
+  push:
+    branches:
+      - forex-scanner-v3
   workflow_dispatch:
     inputs:
       spread_pips:
