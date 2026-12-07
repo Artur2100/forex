@@ -53,10 +53,14 @@ def classify(title, source="", summary=""):
             if institution in source_text:
                 assets.update(currencies)
     stance = "NEUTRAL"
-    if assets and any(re.search(p, text, re.I) for p in HAWKISH):
+    if any(re.search(p, text, re.I) for p in HAWKISH):
         stance = "HAWKISH"
-    elif assets and any(re.search(p, text, re.I) for p in DOVISH):
+    elif any(re.search(p, text, re.I) for p in DOVISH):
         stance = "DOVISH"
+    if stance != "NEUTRAL":
+        for institution, currencies in SOURCE_ASSETS.items():
+            if institution in source_text:
+                assets.update(currencies)
     return impact, sorted(assets), matched, stance
 
 class NewsAgent:
