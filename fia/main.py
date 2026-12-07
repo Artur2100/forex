@@ -177,12 +177,18 @@ def main():
     else:
         digest += "\nКалендарь недоступен: новые финальные сигналы заблокированы."
     digest += "\nВремя событий UTC. Новости не заменяют экономический календарь."
+    # Telegram receives only actionable signal messages, or one concise
+    # no-entry notice. Full diagnostics remain in the GitHub Actions log.
+    if messages:
+        for msg in messages:
+            send_telegram(msg[:3900])
+            print("Telegram signal delivered with freshness line:",
+                  next((x for x in msg.splitlines() if x.startswith("Актуальность:")), "MISSING"))
+    else:
+        no_entry = "Точек входа не найдено."
+        send_telegram(no_entry)
+        print(no_entry)
     print(digest)
-    send_telegram(digest[:3900])
-    for msg in messages:
-        send_telegram(msg[:3900])
-        print("Telegram signal delivered with freshness line:",
-              next((x for x in msg.splitlines() if x.startswith("Актуальность:")), "MISSING"))
 
 
 if __name__ == "__main__":
