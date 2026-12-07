@@ -91,14 +91,17 @@ class ChiefAnalyst:
             return {"status":"MACRO_NEWS_BLOCK","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":macro_risk["reason"]}
 
         slope="UP" if direction=="LONG" else "DOWN"
-        if h4.get("ema_slope")!=slope or h1.get("ema_slope")!=slope:
+        if h4.get("ema_slope")!=slope or (setup_type != "PULLBACK_CONTINUATION" and h1.get("ema_slope")!=slope):
             return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H4/H1 EMA slope does not support structure"}
         adx,rsi=h1.get("adx"),h1.get("rsi")
-        if adx is None or rsi is None or adx<15:
+        min_adx = 12 if setup_type == "PULLBACK_CONTINUATION" else 15
+        if adx is None or rsi is None or adx<min_adx:
             return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 momentum/ADX confirmation weak or unavailable"}
-        if direction=="LONG" and not 48<=rsi<=72:
+        long_rsi = (40, 75) if setup_type == "PULLBACK_CONTINUATION" else (48, 72)
+        short_rsi = (25, 60) if setup_type == "PULLBACK_CONTINUATION" else (28, 52)
+        if direction=="LONG" and not long_rsi[0]<=rsi<=long_rsi[1]:
             return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 RSI outside long confirmation range"}
-        if direction=="SHORT" and not 28<=rsi<=52:
+        if direction=="SHORT" and not short_rsi[0]<=rsi<=short_rsi[1]:
             return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 RSI outside short confirmation range"}
 
         setup_risk_pct = 0.5 if setup_type == "PULLBACK_CONTINUATION" else None
