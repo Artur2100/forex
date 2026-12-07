@@ -18,12 +18,12 @@ class RiskAgentStructureTests(unittest.TestCase):
 
     def test_uses_nearest_obstacle_when_rr_is_sufficient(self):
         structure = {
-            "D1": {"swing_highs": [103.0], "swing_lows": []},
-            "H4": {"swing_lows": [98.0], "swing_highs": [103.0]},
+            "D1": {"swing_highs": [105.0], "swing_lows": []},
+            "H4": {"swing_lows": [98.0], "swing_highs": [105.0]},
         }
         result = self.agent.provisional_levels("LONG", 100.0, 1.0, structure, symbol=None)
         self.assertIsNotNone(result)
-        self.assertEqual(result["take_profit"], 103.0)
+        self.assertEqual(result["take_profit"], 105.0)
         self.assertIn("nearest opposing", result["target_basis"])
 
 
