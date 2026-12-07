@@ -12,9 +12,6 @@ def score_signal(direction, frames, levels, structure=None, setup_type=None, mac
     score += 10 if h1.get("break_direction")==trend else 0
     score += 20 if h1.get("retest_confirmed") else 0
     score += 5 if h1.get("break_type")=="BOS" else 0
-    if setup_type=="CONFIRMED_REVERSAL":
-        score += 5 if h4.get("break_type")=="CHOCH" and h4.get("break_direction")==trend else 0
-        score += 5 if h1.get("liquidity_sweep")==trend or h4.get("liquidity_sweep")==trend else 0
     score += 5*sum((x or {}).get("ema_slope")==slope for x in (t4,th))
     adx=(th or {}).get("adx") or 0
     score += 5 if adx>=20 else 2 if adx>=15 else 0
