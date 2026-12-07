@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from .config import SYMBOLS, SYMBOL_NUMBERS
+from .config import SYMBOLS, SYMBOL_NUMBERS, MAX_FINAL_SIGNAL_AGE_MINUTES
 from .market_agent import MarketAgent
 from .technical_agent import TechnicalAgent
 from .structure_agent import StructureAgent
@@ -13,7 +13,7 @@ from .notifier import send_telegram
 from .state import load_state, save_state
 from .journal import load_journal, save_journal, add_alert, update_outcomes, summary as journal_summary
 from .day_agent import run_day_agent
-from .signal_freshness import signal_freshness_line
+from .signal_freshness import signal_freshness_line, signal_age_minutes
 
 def fmt_price(value):
     if value is None:
@@ -70,6 +70,12 @@ def main():
         if decision["status"] not in eligible:
             continue
         symbol, h1 = decision["symbol"], decision["h1"]
+        age_minutes = signal_age_minutes(h1["bar_time"], 60)
+        if age_minutes > MAX_FINAL_SIGNAL_AGE_MINUTES:
+            diagnostics.append(
+                f"• {symbol}: STALE_SIGNAL_SUPPRESSED — источник старше {MAX_FINAL_SIGNAL_AGE_MINUTES} мин ({age_minutes} мин)"
+            )
+            continue
         key = f"{symbol}|{decision['direction']}|{h1['bar_time']}"
         signal_key = ("FINAL|" if decision["status"] == "FINAL_SIGNAL" else "PRE|") + key
         if signal_key not in state.get("sent", []):
