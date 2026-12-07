@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from .config import SYMBOLS, SYMBOL_NUMBERS
 from .market_agent import MarketAgent
 from .technical_agent import TechnicalAgent
+from .structure_agent import StructureAgent
 from .news_agent import NewsAgent
 from .macro_agent import MacroContextAgent
 from .calendar_agent import EconomicCalendarAgent
@@ -23,6 +24,7 @@ def fmt_price(value):
 
 def main():
     market_agent, technical_agent = MarketAgent(), TechnicalAgent()
+    structure_agent = StructureAgent()
     news_agent, macro_agent = NewsAgent(), MacroContextAgent()
     calendar_agent = EconomicCalendarAgent()
     correlation_agent, risk_agent, chief = CorrelationAgent(), RiskAgent(), ChiefAnalyst()
@@ -37,20 +39,19 @@ def main():
         event_risk = calendar_agent.risk_for_symbol(symbol, calendar)
         frames, market_errors = market_agent.fetch(ticker)
         technical, technical_errors = technical_agent.analyze(frames) if frames else ({}, {})
-        symbol_results[symbol] = {"technical": technical, "frames": frames}
-        decision = chief.decide(symbol, technical, news, macro, None, risk_agent, event_risk)
+        structure, structure_errors = structure_agent.analyze(frames) if frames else ({}, {})
+        symbol_results[symbol] = {"technical": technical, "frames": frames, "structure": structure}
+        decision = chief.decide(symbol, technical, news, macro, None, risk_agent,
+                                event_risk, structure=structure)
         decisions.append(decision)
-        if market_errors or technical_errors or decision["status"] not in ("TECHNICAL_PREALERT", "NO_SETUP"):
-            details = "; ".join(market_errors + list(technical_errors.values()))
-            diagnostics.append(f"• {symbol}: {decision['status']} — {decision.get('reason', details or 'нет подтверждённого сетапа')}")
+        if market_errors or technical_errors or structure_errors or decision["status"] not in ("TECHNICAL_PREALERT", "FINAL_SIGNAL"):
+            details = "; ".join(market_errors + list(technical_errors.values()) + list(structure_errors.values()))
+            diagnostics.append(f"• {symbol}: {decision['status']} — {decision.get('reason', details or 'No confirmed setup')}")
 
-    # Day Trading runs independently but reuses the already-fetched H4/H1 context and shared calendar/news checks.
     day_decisions = run_day_agent(
-        SYMBOLS,
-        {s: v["technical"] for s, v in symbol_results.items()},
+        SYMBOLS, {s: v["technical"] for s, v in symbol_results.items()},
         calendar_agent, calendar, news,
     )
-
     correlation = correlation_agent.analyze({s: v["technical"] for s, v in symbol_results.items()})
     frames_by_symbol = {s: v["frames"] for s, v in symbol_results.items()}
     journal = update_outcomes(journal, frames_by_symbol)
@@ -67,19 +68,25 @@ def main():
             state.setdefault("sent", []).append(signal_key)
             levels = decision["levels"]
             side = "BUY" if decision["direction"] == "LONG" else "SELL"
-            final_signal = decision["status"] == "FINAL_SIGNAL"
-            heading = "📣 ТОРГОВЫЙ СИГНАЛ" if final_signal else "👀 ПРЕДВАРИТЕЛЬНОЕ НАБЛЮДЕНИЕ"
+            heading = "📣 ТОРГОВЫЙ СИГНАЛ" if decision["status"] == "FINAL_SIGNAL" else "👀 ПРЕДВАРИТЕЛЬНОЕ НАБЛЮДЕНИЕ"
+            strategy = "TREND FOLLOWING" if decision["setup_type"] == "TREND_FOLLOWING" else "CONFIRMED REVERSAL"
+            structure = decision["structure"]
+            h4s, h1s = structure["H4"], structure["H1"]
             freshness = signal_freshness_line(h1["bar_time"], 60)
             msg = (
                 f"{heading}\n"
                 f"{symbol} · {side}\n"
-                f"Вход-ориентир: {fmt_price(levels['entry_reference'])}\n"
+                f"Стратегия: {strategy}\n"
+                f"Entry: {fmt_price(levels['entry_reference'])}\n"
                 f"Stop Loss: {fmt_price(levels['stop_loss'])}\n"
                 f"Take Profit: {fmt_price(levels['take_profit'])}\n"
                 f"R:R 1:{levels['rr_target']:.2f} · риск до {levels['risk_pct_reference']:.1f}%\n"
+                f"Score: {decision['quality_score']}/100\n"
+                f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}\n"
+                f"Ретест H1: {'да' if h1s.get('retest_confirmed') else 'нет'}\n"
                 f"{freshness}\n"
                 "Котировка внешнего источника, не MT5. Перед входом сверь цену/спред у брокера; объём рассчитай так, чтобы риск по SL не превышал 1% депозита. Исполнение вручную.\n"
-                f"{SYMBOL_NUMBERS[symbol]}\n{decision.get('quality_score', 0)}/100"
+                f"{SYMBOL_NUMBERS[symbol]}"
             )
             messages.append(msg)
         add_alert(journal, decision)
@@ -90,9 +97,12 @@ def main():
     wr = "н/д" if stats["win_rate_pct"] is None else f"{stats['win_rate_pct']:.1f}%"
     blocked = sum(d["status"] == "EVENT_RISK_BLOCK" for d in decisions)
     final_count = sum(d["status"] == "FINAL_SIGNAL" for d in decisions)
+    trend_count = sum(d.get("setup_type") == "TREND_FOLLOWING" and d["status"] in ("TECHNICAL_PREALERT", "FINAL_SIGNAL") for d in decisions)
+    reversal_count = sum(d.get("setup_type") == "CONFIRMED_REVERSAL" and d["status"] in ("TECHNICAL_PREALERT", "FINAL_SIGNAL") for d in decisions)
     digest = (
         f"Скан {now}\n"
-        f"Пар: {len(SYMBOLS)} | финальных условий: {final_count} | новых уведомлений: {len(messages)} | заблокировано календарём: {blocked}\n"
+        f"Пар: {len(SYMBOLS)} | финальных условий: {final_count} | Trend: {trend_count} | Reversal: {reversal_count}\n"
+        f"Новых уведомлений: {len(messages)} | заблокировано календарём: {blocked}\n"
         f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}"
     )
     if diagnostics:
