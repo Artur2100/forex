@@ -1,6 +1,7 @@
 from .config import ECONOMIC_CALENDAR_VALIDATED, FINAL_SIGNALS_ENABLED, PREALERTS_ENABLED
 from .quality_agent import score_signal
 from .macro_agent import MacroContextAgent
+from .setup_agent import SetupAgent
 
 class ChiefAnalyst:
     name = "Chief Trading Analyst"
@@ -43,7 +44,7 @@ class ChiefAnalyst:
                 return direction
         return None
 
-    def decide(self, symbol, technical, news, macro, correlation, risk_agent, event_risk=None, structure=None):
+    def decide(self, symbol, technical, news, macro, correlation, risk_agent, event_risk=None, structure=None, frames=None):
         d1,h4,h1=(technical.get(k) for k in ("D1","H4","H1"))
         if not all((d1,h4,h1)):
             return {"status":"DATA_INSUFFICIENT","symbol":symbol,"reason":"D1, H4 or H1 indicator data unavailable"}
@@ -62,18 +63,14 @@ class ChiefAnalyst:
             if sd1["trend"]==trend and sh4["trend"]==trend and sh1["break_direction"]==trend and sh1["retest_confirmed"] and sh1["break_type"] in ("BOS","BREAK"):
                 technical_direction,setup_type=label,"TREND_FOLLOWING"; break
         if technical_direction is None:
-            for trend,label in (("BULLISH","LONG"),("BEARISH","SHORT")):
-                choch=sh4["break_type"]=="CHOCH" and sh4["break_direction"]==trend and sh4.get("bars_since_break") is not None and sh4["bars_since_break"]<=6
-                retest=sh1["break_direction"]==trend and sh1["retest_confirmed"]
-                sweep=sh1.get("liquidity_sweep")==trend or sh4.get("liquidity_sweep")==trend
-                if choch and retest and sweep:
-                    technical_direction,setup_type=label,"CONFIRMED_REVERSAL"; break
-        if technical_direction is None:
             pullback_direction = self._pullback_direction(technical, structure)
             if pullback_direction:
                 technical_direction, setup_type = pullback_direction, "PULLBACK_CONTINUATION"
+        setup_meta = {}
         if technical_direction is None:
-            return {"status":"NO_CONFIRMED_SETUP","symbol":symbol,"reason":"No confirmed trend, reversal or pullback setup","structure":structure}
+            technical_direction, setup_type, setup_meta = SetupAgent.detect(frames, technical, structure)
+        if technical_direction is None:
+            return {"status":"NO_CONFIRMED_SETUP","symbol":symbol,"reason":"No confirmed trend, pullback, volatility breakout, session breakout or range setup","structure":structure}
 
         macro_bias=MacroContextAgent.directional_bias(symbol,macro or {})
         macro_direction=macro_bias.get("direction")
@@ -91,30 +88,33 @@ class ChiefAnalyst:
             return {"status":"MACRO_NEWS_BLOCK","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":macro_risk["reason"]}
 
         slope="UP" if direction=="LONG" else "DOWN"
-        if h4.get("ema_slope")!=slope or (setup_type != "PULLBACK_CONTINUATION" and h1.get("ema_slope")!=slope):
-            return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H4/H1 EMA slope does not support structure"}
+        core_setup = setup_type in ("TREND_FOLLOWING", "PULLBACK_CONTINUATION")
+        if setup_type == "TREND_FOLLOWING" and (h4.get("ema_slope")!=slope or h1.get("ema_slope")!=slope):
+            return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H4/H1 EMA slope does not support trend"}
         adx,rsi=h1.get("adx"),h1.get("rsi")
-        min_adx = 12 if setup_type == "PULLBACK_CONTINUATION" else 15
+        min_adx = {"TREND_FOLLOWING":15,"PULLBACK_CONTINUATION":12,"VOLATILITY_BREAKOUT":16,"SESSION_BREAKOUT":14,"RANGE_TRADING":0}.get(setup_type,15)
         if adx is None or rsi is None or adx<min_adx:
             return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 momentum/ADX confirmation weak or unavailable"}
-        long_rsi = (40, 75) if setup_type == "PULLBACK_CONTINUATION" else (48, 72)
-        short_rsi = (25, 60) if setup_type == "PULLBACK_CONTINUATION" else (28, 52)
-        if direction=="LONG" and not long_rsi[0]<=rsi<=long_rsi[1]:
-            return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 RSI outside long confirmation range"}
-        if direction=="SHORT" and not short_rsi[0]<=rsi<=short_rsi[1]:
-            return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 RSI outside short confirmation range"}
+        if core_setup:
+            long_rsi = (40, 75) if setup_type == "PULLBACK_CONTINUATION" else (48, 72)
+            short_rsi = (25, 60) if setup_type == "PULLBACK_CONTINUATION" else (28, 52)
+            if direction=="LONG" and not long_rsi[0]<=rsi<=long_rsi[1]:
+                return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 RSI outside long confirmation range"}
+            if direction=="SHORT" and not short_rsi[0]<=rsi<=short_rsi[1]:
+                return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 RSI outside short confirmation range"}
 
-        setup_risk_pct = 0.5 if setup_type == "PULLBACK_CONTINUATION" else None
+        setup_risk_pct = None if setup_type == "TREND_FOLLOWING" else 0.5
         levels=risk_agent.provisional_levels(direction,h1["close"],h1["atr"],self._merged_structure(structure),risk_pct=setup_risk_pct)
         if not levels:
             return {"status":"NO_VALID_STRUCTURE","symbol":symbol,"direction":direction,"setup_type":setup_type,
                     "reason":"Нет структурных SL/TP с фактическим R:R не ниже 1:2"}
-        score=score_signal(direction,technical,levels,structure,setup_type,macro_bias=macro_bias)
+        confluence_bonus, confluence_hits, confluence_total = SetupAgent.confluence_bonus(direction, technical, structure, macro_bias)
+        score=score_signal(direction,technical,levels,structure,setup_type,macro_bias=macro_bias,confluence_bonus=confluence_bonus)
         if not PREALERTS_ENABLED:
             return {"status":"WATCH_DISABLED","symbol":symbol}
         gate_open=ECONOMIC_CALENDAR_VALIDATED and FINAL_SIGNALS_ENABLED and news.get("ready",False) and macro.get("status")=="READY"
         return {"status":"FINAL_SIGNAL" if gate_open else "TECHNICAL_PREALERT","symbol":symbol,
                 "direction":direction,"setup_type":setup_type,"d1":d1,"h4":h4,"h1":h1,"levels":levels,
-                "quality_score":score,"structure":structure,"macro_bias":macro_bias,
+                "quality_score":score,"structure":structure,"macro_bias":macro_bias,\n                "setup_meta":setup_meta,"confluence_bonus":confluence_bonus,\n                "confluence_hits":confluence_hits,"confluence_total":confluence_total,
                 "reason":"Technical structure and macro/news direction aligned or macro neutral; calendar and risk checks passed." if gate_open
                          else "Technical setup confirmed; full news/calendar gate is not validated."}
