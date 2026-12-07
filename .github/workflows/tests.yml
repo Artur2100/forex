@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - forex-swing-v3
+      - forex-scanner-v3
       - main
   pull_request:
     branches:
