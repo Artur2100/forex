@@ -2,6 +2,15 @@ name: Forex Intelligence Scan (v3)
 
 on:
   workflow_dispatch:
+    inputs:
+      scanner_branch:
+        description: "Ветка сканера для запуска"
+        required: true
+        type: choice
+        default: forex-scanner-v3
+        options:
+          - forex-scanner-v3
+          - main
   push:
     branches:
       - main
@@ -25,7 +34,7 @@ jobs:
       - name: Checkout v3 scanner
         uses: actions/checkout@v4
         with:
-          ref: forex-scanner-v3
+          ref: ${{ inputs.scanner_branch || 'forex-scanner-v3' }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -54,5 +63,5 @@ jobs:
           git add -f fia_state.json day_journal.csv day_state.json
           if ! git diff --cached --quiet; then
             git commit -m "Update v3 journal and alert state [skip ci]"
-            git push origin HEAD:forex-scanner-v3
+            git push origin HEAD:${{ inputs.scanner_branch || 'forex-scanner-v3' }}
           fi
