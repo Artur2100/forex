@@ -11,7 +11,7 @@ from .risk_agent import RiskAgent
 from .decision_agent import ChiefAnalyst
 from .notifier import send_telegram
 from .state import load_state, save_state
-from .journal import load_journal, save_journal, add_alert, update_outcomes, summary as journal_summary
+from .journal import load_journal, save_journal, add_alert, update_outcomes, can_alert, summary as journal_summary
 from .day_agent import run_day_agent
 from .signal_freshness import signal_freshness_line
 from .execution_costs import execution_reference, calculate_rub_risk
@@ -64,6 +64,11 @@ def main():
         if decision["status"] not in eligible:
             continue
         symbol, h1 = decision["symbol"], decision["h1"]
+        # Conservative exposure control: one unresolved alert per pair, plus a short
+        # cooldown after an SL. This prevents hourly re-entry into the same chop.
+        if not can_alert(journal, symbol):
+            diagnostics.append(f"• {symbol}: REENTRY_COOLDOWN — active alert or recent SL on this pair")
+            continue
         key = f"{symbol}|{decision['direction']}|{h1['bar_time']}"
         signal_key = ("FINAL|" if decision["status"] == "FINAL_SIGNAL" else "PRE|") + key
         if signal_key not in state.get("sent", []):
