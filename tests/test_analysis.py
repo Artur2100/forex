@@ -46,8 +46,7 @@ class RiskTests(unittest.TestCase):
     def test_weak_adx_never_creates_prealert(self):
         base={"valid":True,"fresh":True,"trend":"BULLISH","ema_slope":"UP","rsi":60.0,"adx":20.0,
               "close":100.0,"atr":1.0}
-        h1=dict(base,adx=10.0)
-        result=ChiefAnalyst().decide("TEST",{"D1":dict(base),"H4":dict(base),"H1":h1},
+        result=ChiefAnalyst().decide("TEST",{"D1":dict(base),"H4":dict(base),"H1":dict(base,adx=10.0)},
             {},{},None,RiskAgent(),structure=bullish_structure())
         self.assertEqual(result["status"],"FILTERED")
 
@@ -68,6 +67,27 @@ class RiskTests(unittest.TestCase):
         self.assertEqual(result["status"],"TECHNICAL_PREALERT")
         self.assertEqual(result["setup_type"],"TREND_FOLLOWING")
         self.assertGreaterEqual(result["quality_score"],75)
+
+    def test_confirmed_reversal_requires_h4_choch_h1_retest_and_sweep(self):
+        technical={
+            "D1":{"valid":True,"fresh":True,"trend":"BEARISH","ema_slope":"DOWN","rsi":40.0,"adx":25.0,"close":100.0,"atr":1.0},
+            "H4":{"valid":True,"fresh":True,"trend":"BULLISH","ema_slope":"UP","rsi":60.0,"adx":25.0,"close":100.0,"atr":1.0},
+            "H1":{"valid":True,"fresh":True,"trend":"BULLISH","ema_slope":"UP","rsi":60.0,"adx":25.0,"close":100.0,"atr":1.0},
+        }
+        structure={
+            "D1":{"trend":"BEARISH","swing_lows":[95.0],"swing_highs":[110.0],"fresh":True,
+                  "break_direction":None,"break_type":None,"retest_confirmed":False,"liquidity_sweep":None},
+            "H4":{"trend":"BEARISH","swing_lows":[97.0],"swing_highs":[104.5],"fresh":True,
+                  "break_direction":"BULLISH","break_type":"CHOCH","bars_since_break":2,
+                  "retest_confirmed":False,"liquidity_sweep":"BULLISH"},
+            "H1":{"trend":"BULLISH","swing_lows":[98.5],"swing_highs":[104.5],"fresh":True,
+                  "break_direction":"BULLISH","break_type":"BOS","bars_since_break":1,
+                  "retest_confirmed":True,"liquidity_sweep":None},
+        }
+        result=ChiefAnalyst().decide("TEST",technical,{"ready":False},{},None,RiskAgent(),
+            {"blocked":False},structure=structure)
+        self.assertEqual(result["status"],"TECHNICAL_PREALERT")
+        self.assertEqual(result["setup_type"],"CONFIRMED_REVERSAL")
 
     def test_calendar_block_prevents_signal(self):
         base={"valid":True,"fresh":True,"trend":"BULLISH","ema_slope":"UP","rsi":60.0,"adx":25.0,
