@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - forex-scanner-v3
     paths:
       - ".github/workflows/scan.yml"
       - "fia/**"
