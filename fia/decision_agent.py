@@ -18,13 +18,9 @@ class ChiefAnalyst:
             return {"status": "DATA_INSUFFICIENT", "symbol": symbol, "reason": "D1, H4 or H1 indicator data unavailable"}
         if not all(frame.get("valid") for frame in (d1, h4, h1)):
             return {"status": "DATA_INVALID", "symbol": symbol, "reason": "Indicator validation failed"}
-        if not all(frame.get("fresh") for frame in (d1, h4, h1)):
-            return {"status": "DATA_STALE", "symbol": symbol, "reason": "Latest completed D1/H4/H1 candle is stale"}
         if not structure or not all(structure.get(tf) for tf in ("D1", "H4", "H1")):
             return {"status": "STRUCTURE_INSUFFICIENT", "symbol": symbol, "reason": "Confirmed swing structure unavailable"}
         sd1, sh4, sh1 = (structure[k] for k in ("D1", "H4", "H1"))
-        if not all(s.get("fresh", False) for s in (sd1, sh4, sh1)):
-            return {"status": "STRUCTURE_STALE", "symbol": symbol, "reason": "Structure source candle is stale"}
 
         direction = setup_type = None
         for candidate, label in (("BULLISH", "LONG"), ("BEARISH", "SHORT")):
