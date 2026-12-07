@@ -7,7 +7,7 @@ from .config import EMA_FAST, EMA_SLOW, RSI_PERIOD, ATR_PERIOD
 class TechnicalAgent:
     name = "Technical Analysis Agent"
 
-    def analyze_frame(self, df, timeframe):
+    def analyze_frame(self, df, timeframe, as_of=None):
         x = df.copy().sort_index()
         for col in ("open", "high", "low", "close"):
             x[col] = pd.to_numeric(x[col], errors="coerce")
@@ -39,7 +39,11 @@ class TechnicalAgent:
         dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
         x["adx"] = dx.ewm(alpha=1 / ATR_PERIOD, adjust=False).mean()
 
-        now = pd.Timestamp(datetime.now(timezone.utc))
+        now = pd.Timestamp(as_of or datetime.now(timezone.utc))
+        if now.tzinfo is None:
+            now = now.tz_localize('UTC')
+        else:
+            now = now.tz_convert('UTC')
         idx = pd.DatetimeIndex(x.index)
         if idx.tz is None:
             idx = idx.tz_localize("UTC")
@@ -47,7 +51,11 @@ class TechnicalAgent:
             idx = idx.tz_convert("UTC")
 
         if timeframe == "D1":
-            row_pos = len(x) - 2
+            cutoff = now.floor("D") - pd.Timedelta(days=1)
+            eligible = np.flatnonzero(idx <= cutoff)
+            if len(eligible) == 0:
+                raise ValueError("no completed D1 candle available")
+            row_pos = int(eligible[-1])
             max_age = 96
         elif timeframe == "H4":
             cutoff = now.floor("4h") - pd.Timedelta(hours=4)
@@ -75,7 +83,7 @@ class TechnicalAgent:
             stamp = stamp.tz_localize("UTC")
         else:
             stamp = stamp.tz_convert("UTC")
-        age_hours = (datetime.now(timezone.utc) - stamp.to_pydatetime()).total_seconds() / 3600
+        age_hours = (now.to_pydatetime() - stamp.to_pydatetime()).total_seconds() / 3600
 
         trend = "BULLISH" if row.ema_fast > row.ema_slow else "BEARISH" if row.ema_fast < row.ema_slow else "NEUTRAL"
         slope = "UP" if row.ema_fast > prior.ema_fast else "DOWN" if row.ema_fast < prior.ema_fast else "FLAT"
@@ -107,11 +115,11 @@ class TechnicalAgent:
             "fresh": age_hours >= -1 and age_hours <= max_age, "valid": valid,
         }
 
-    def analyze(self, frames):
+    def analyze(self, frames, as_of=None):
         results, errors = {}, {}
         for tf, df in frames.items():
             try:
-                results[tf] = self.analyze_frame(df, tf)
+                results[tf] = self.analyze_frame(df, tf, as_of=as_of)
                 if df.attrs.get("is_fresh") is False:
                     results[tf]["fresh"] = False
             except Exception as exc:
