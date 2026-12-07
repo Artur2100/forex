@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - forex-scanner-v3
+      - forex-production-ready
   pull_request:
     branches:
       - main
