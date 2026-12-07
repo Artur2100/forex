@@ -1,4 +1,4 @@
-name: Forex Intelligence Scan
+name: Forex Intelligence Scan (v3)
 
 on:
   workflow_dispatch:
@@ -7,9 +7,6 @@ on:
       - main
     paths:
       - ".github/workflows/scan.yml"
-      - "fia/**"
-      - "tests/**"
-      - "requirements.txt"
   schedule:
     - cron: "*/15 * * * *"
 
@@ -17,16 +14,19 @@ permissions:
   contents: write
 
 concurrency:
-  group: forex-intelligence-scan
+  group: forex-intelligence-scan-v3
   cancel-in-progress: false
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
-      - name: Checkout
+      - name: Checkout v3 scanner
         uses: actions/checkout@v4
+        with:
+          ref: forex-scanner-v3
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -40,19 +40,19 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
-      - name: Run market intelligence scan
+      - name: Run v3 market intelligence scan
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m fia.main
 
-      - name: Commit journal and alert state
+      - name: Commit journal and alert state to v3
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add journal.csv
           git add -f fia_state.json day_journal.csv day_state.json
           if ! git diff --cached --quiet; then
-            git commit -m "Update journal and alert state [skip ci]"
-            git push
+            git commit -m "Update v3 journal and alert state [skip ci]"
+            git push origin HEAD:forex-scanner-v3
           fi
