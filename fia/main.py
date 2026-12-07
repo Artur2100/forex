@@ -95,7 +95,7 @@ def main():
     trend_count=sum(d.get("setup_type")=="TREND_FOLLOWING" and d["status"] in eligible for d in decision_list)
     reversal_count=sum(d.get("setup_type")=="CONFIRMED_REVERSAL" and d["status"] in eligible for d in decision_list)
     pullback_count=sum(d.get("setup_type")=="PULLBACK_CONTINUATION" and d["status"] in eligible for d in decision_list)
-    digest=(f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | Trend: {trend_count} | Reversal: {reversal_count}\n"
+    digest=(f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | Trend: {trend_count} | Reversal: {reversal_count} | Pullback: {pullback_count}\n"
             f"Новых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}\n"
             f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered',[]))}\n"
             f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}\nЭксперимент Pullback: {pullback_stats['total_alerts']} | открыто: {pullback_stats['open']} | TP: {pullback_stats['wins']} | SL: {pullback_stats['losses']} | WR: {pullback_wr} | net R: {pullback_stats['net_r']:.2f}")
