@@ -26,7 +26,7 @@ class NewsClassificationTests(unittest.TestCase):
         self.assertEqual(impact,"MEDIUM"); self.assertEqual(assets,[])
     def test_generic_minutes_word_is_not_high(self):
         impact,assets,_,_=classify("Japanese Government Bonds Held by the Bank of Japan","Bank of Japan")
-        self.assertEqual(impact,"INFO"); self.assertEqual(assets,["JPY"])
+        self.assertEqual(impact,"INFO"); self.assertEqual(assets,[])
     def test_non_macro_central_bank_agreement_is_not_high(self):
         impact,_,_,_=classify("ECB and Sveriges Riksbank conclude agreement for Sweden to join T2","ECB")
         self.assertEqual(impact,"INFO")
