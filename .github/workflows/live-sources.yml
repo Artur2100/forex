@@ -4,7 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - forex-swing-v2
+      - main
+      - forex-scanner-v3
+      - forex-production-ready
     paths:
       - "fia/calendar_agent.py"
       - "fia/news_agent.py"
