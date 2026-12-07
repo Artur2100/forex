@@ -36,7 +36,7 @@ def main():
         technical,technical_errors=technical_agent.analyze(frames) if frames else ({},{})
         structure,structure_errors=structure_agent.analyze(frames) if frames else ({},{})
         symbol_results[symbol]={"technical":technical,"frames":frames,"structure":structure}
-        decision=chief.decide(symbol,technical,news,macro,None,risk_agent,event_risk,structure=structure)
+        decision=chief.decide(symbol,technical,news,macro,None,risk_agent,event_risk,structure=structure,frames=frames)
         decisions[symbol]=decision
         if market_errors or technical_errors or structure_errors or decision["status"] not in ("TECHNICAL_PREALERT","FINAL_SIGNAL"):
             details="; ".join(market_errors+list(technical_errors.values())+list(structure_errors.values()))
@@ -65,7 +65,7 @@ def main():
             levels=decision["levels"]
             side="BUY" if decision["direction"]=="LONG" else "SELL"
             heading="📣 ТОРГОВЫЙ СИГНАЛ" if decision["status"]=="FINAL_SIGNAL" else "👀 ПРЕДВАРИТЕЛЬНОЕ НАБЛЮДЕНИЕ"
-            strategy={"TREND_FOLLOWING":"TREND FOLLOWING","CONFIRMED_REVERSAL":"CONFIRMED REVERSAL","PULLBACK_CONTINUATION":"PULLBACK CONTINUATION — ЭКСПЕРИМЕНТ"}[decision["setup_type"]]
+            strategy={"TREND_FOLLOWING":"TREND FOLLOWING","PULLBACK_CONTINUATION":"PULLBACK CONTINUATION — ЭКСПЕРИМЕНТ","VOLATILITY_BREAKOUT":"VOLATILITY BREAKOUT — ЭКСПЕРИМЕНТ","SESSION_BREAKOUT":"SESSION BREAKOUT — ЭКСПЕРИМЕНТ","RANGE_TRADING":"RANGE TRADING — ЭКСПЕРИМЕНТ"}[decision["setup_type"]]
             signal_risk_pct=levels.get("risk_pct_reference",RISK_PER_TRADE_PCT)
             structure=decision["structure"]
             h4s,h1s=structure["H4"],structure["H1"]
@@ -93,12 +93,20 @@ def main():
     blocked=sum(d["status"] in ("EVENT_RISK_BLOCK","MACRO_NEWS_BLOCK","DIRECTIONAL_CONFLICT","CORRELATION_BLOCK") for d in decision_list)
     final_count=sum(d["status"]=="FINAL_SIGNAL" for d in decision_list)
     trend_count=sum(d.get("setup_type")=="TREND_FOLLOWING" and d["status"] in eligible for d in decision_list)
-    reversal_count=sum(d.get("setup_type")=="CONFIRMED_REVERSAL" and d["status"] in eligible for d in decision_list)
     pullback_count=sum(d.get("setup_type")=="PULLBACK_CONTINUATION" and d["status"] in eligible for d in decision_list)
-    digest=(f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | Trend: {trend_count} | Reversal: {reversal_count} | Pullback: {pullback_count}\n"
+    volatility_count=sum(d.get("setup_type")=="VOLATILITY_BREAKOUT" and d["status"] in eligible for d in decision_list)
+    session_count=sum(d.get("setup_type")=="SESSION_BREAKOUT" and d["status"] in eligible for d in decision_list)
+    range_count=sum(d.get("setup_type")=="RANGE_TRADING" and d["status"] in eligible for d in decision_list)
+    experimental_types=("PULLBACK_CONTINUATION","VOLATILITY_BREAKOUT","SESSION_BREAKOUT","RANGE_TRADING")
+    experimental_lines=[]
+    for strategy_type in experimental_types:
+        st=journal_summary(journal,strategy_type)
+        wr_text="н/д" if st["win_rate_pct"] is None else "{:.1f}%".format(st["win_rate_pct"])
+        experimental_lines.append("{}: {} | open {} | TP {} | SL {} | WR {} | net R {:.2f}".format(strategy_type,st["total_alerts"],st["open"],st["wins"],st["losses"],wr_text,st["net_r"]))
+    digest=(f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | Trend: {trend_count} | Pullback: {pullback_count} | Volatility: {volatility_count} | Session: {session_count} | Range: {range_count}\n"
             f"Новых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}\n"
             f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered',[]))}\n"
-            f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}\nЭксперимент Pullback: {pullback_stats['total_alerts']} | открыто: {pullback_stats['open']} | TP: {pullback_stats['wins']} | SL: {pullback_stats['losses']} | WR: {pullback_wr} | net R: {pullback_stats['net_r']:.2f}")
+            f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}\nЭкспериментальные стратегии (гипотетический журнал):\n" + "\n".join(experimental_lines))
     if diagnostics: digest+="\n\nДиагностика:\n"+"\n".join(diagnostics[:10])
     digest+="\n\n"+calendar_agent.upcoming_summary(calendar)
     headlines=news.get("items",[])[:6]
