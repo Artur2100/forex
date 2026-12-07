@@ -88,6 +88,8 @@ def main():
     save_state(state)
     stats=journal_summary(journal)
     wr="н/д" if stats["win_rate_pct"] is None else f"{stats['win_rate_pct']:.1f}%"
+    pullback_stats=journal_summary(journal,"PULLBACK_CONTINUATION")
+    pullback_wr="н/д" if pullback_stats["win_rate_pct"] is None else f"{pullback_stats['win_rate_pct']:.1f}%"
     blocked=sum(d["status"] in ("EVENT_RISK_BLOCK","MACRO_NEWS_BLOCK","DIRECTIONAL_CONFLICT","CORRELATION_BLOCK") for d in decision_list)
     final_count=sum(d["status"]=="FINAL_SIGNAL" for d in decision_list)
     trend_count=sum(d.get("setup_type")=="TREND_FOLLOWING" and d["status"] in eligible for d in decision_list)
@@ -96,7 +98,7 @@ def main():
     digest=(f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | Trend: {trend_count} | Reversal: {reversal_count}\n"
             f"Новых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}\n"
             f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered',[]))}\n"
-            f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}")
+            f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}\nЭксперимент Pullback: {pullback_stats['total_alerts']} | открыто: {pullback_stats['open']} | TP: {pullback_stats['wins']} | SL: {pullback_stats['losses']} | WR: {pullback_wr} | net R: {pullback_stats['net_r']:.2f}")
     if diagnostics: digest+="\n\nДиагностика:\n"+"\n".join(diagnostics[:10])
     digest+="\n\n"+calendar_agent.upcoming_summary(calendar)
     headlines=news.get("items",[])[:6]
