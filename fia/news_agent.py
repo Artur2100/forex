@@ -38,13 +38,9 @@ def _published(entry):
 def classify(title, source="", summary=""):
     text = re.sub(r"\s+", " ", f"{title} {summary}").strip().lower()
     source_text = source.lower()
-    assets = set()
-    for institution, currencies in SOURCE_ASSETS.items():
-        if institution in source_text:
-            assets.update(currencies)
     if any(re.search(p, text, re.I) for p in LOW_VALUE_RULES):
         return "LOW", [], [], "NEUTRAL"
-    impact, matched = "INFO", []
+    impact, matched, assets = "INFO", [], set()
     for pattern, currencies in HIGH_RULES:
         if re.search(pattern, text, re.I):
             impact, matched = "HIGH", [pattern]
@@ -52,6 +48,10 @@ def classify(title, source="", summary=""):
             break
     if impact != "HIGH" and any(re.search(p, text, re.I) for p in MEDIUM_RULES):
         impact, matched = "MEDIUM", ["medium_tier_macro_topic"]
+    if impact in ("HIGH", "MEDIUM"):
+        for institution, currencies in SOURCE_ASSETS.items():
+            if institution in source_text:
+                assets.update(currencies)
     stance = "NEUTRAL"
     if assets and any(re.search(p, text, re.I) for p in HAWKISH):
         stance = "HAWKISH"
