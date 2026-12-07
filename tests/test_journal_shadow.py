@@ -8,7 +8,10 @@ from fia.journal import can_alert, update_outcomes
 
 class JournalShadowTests(unittest.TestCase):
     def test_inverse_shadow_path_is_recorded_separately(self):
-        entry_time = "2026-12-08T10:00:00+00:00"
+        now = pd.Timestamp.now(tz="UTC").floor("h")
+        entry_stamp = now - pd.Timedelta(hours=2)
+        bar_stamp = now - pd.Timedelta(hours=1)
+        entry_time = entry_stamp.isoformat()
         rows = [{
             "id": f"EUR/USD|SHORT|{entry_time}",
             "symbol": "EUR/USD",
@@ -26,7 +29,7 @@ class JournalShadowTests(unittest.TestCase):
         }]
         frame = pd.DataFrame(
             [{"open": 100, "high": 101, "low": 95, "close": 96}],
-            index=pd.DatetimeIndex(["2026-12-08T11:00:00+00:00"]),
+            index=pd.DatetimeIndex([bar_stamp]),
         )
         update_outcomes(rows, {"EUR/USD": {"H1": frame}})
         self.assertEqual(rows[0]["status"], "TP_HIT")
