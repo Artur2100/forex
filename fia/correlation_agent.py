@@ -40,12 +40,19 @@ class CorrelationAgent:
         for candidate in candidates:
             conflict = None
             for accepted in kept:
-                if candidate.get("direction") != accepted.get("direction"):
-                    continue
                 key = f"{candidate['symbol']}|{accepted['symbol']}"
                 reverse_key = f"{accepted['symbol']}|{candidate['symbol']}"
                 value = pairs.get(key, pairs.get(reverse_key))
-                if value is not None and value >= self.BLOCK_THRESHOLD:
+                if value is None:
+                    continue
+                same_exposure = (
+                    candidate.get("direction") == accepted.get("direction")
+                    and value >= self.BLOCK_THRESHOLD
+                ) or (
+                    candidate.get("direction") != accepted.get("direction")
+                    and value <= -self.BLOCK_THRESHOLD
+                )
+                if same_exposure:
                     conflict = (accepted["symbol"], value)
                     break
             if conflict:
