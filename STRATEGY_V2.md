@@ -1,22 +1,19 @@
-# Forex Scanner v2.0 — Trend Following + Confirmed Reversal
+# Forex Scanner v3 — Technical + News + Macro Confluence
 
-## Trend Following
-A setup requires aligned D1/H4 confirmed structure, a recent H1 break in the same direction, a completed H1 retest candle, H4/H1 EMA slope support, H1 momentum confirmation, valid structural exits and actual R:R >= 1:2.5.
+## Decision model
+The nine-agent pipeline separates market data, technical indicators, market structure, official news, macro currency bias, economic calendar, correlation, structural risk and final decision. News and macro are directional inputs when there is explicit, recent, currency-mapped official central-bank policy language. Generic headlines and economic release names are not assigned a bullish/bearish direction without a verified result.
 
-## Confirmed Reversal
-A setup requires a recent H4 CHoCH against the previous confirmed structure, an H1 break in the new direction followed by a retest, and a liquidity sweep on H1 or H4. EMA/RSI/ADX cannot replace these structural conditions.
-
-## Structure detection
-- Swing pivots require three completed candles on each side.
-- BOS/CHoCH uses a completed candle close across a confirmed swing level.
-- Retest requires a later completed candle to touch the level within 0.35 ATR and close back on the breakout side.
-- Liquidity sweep requires a wick beyond a confirmed swing by at least 0.05 ATR and a close back across the level.
-- Incomplete H1/H4/D1 candles are excluded.
+## Directional confluence
+- Technical structure establishes the candidate direction: D1/H4 alignment with H1 BOS and retest, or confirmed H4 CHoCH with H1 retest and liquidity sweep.
+- Macro agent builds per-currency hawkish/dovish scores from explicit official-source language, time-decayed over 72 hours.
+- Pair bias compares base and quote currencies. If a clear macro direction opposes the technical setup, the setup is rejected as DIRECTIONAL_CONFLICT. If macro is neutral, technical setup may proceed; if aligned, the score receives a confluence bonus.
+- Recent HIGH-impact mapped headlines and scheduled calendar windows remain separate risk blocks.
+- Macro bias is a heuristic context signal, not a forecast or guarantee.
 
 ## Quality score
-The 0–100 score is a heuristic checklist, not a probability of winning. Setups below 75 are rejected. Mandatory data, structure, momentum, calendar and R:R gates cannot be overridden by a high score.
+The 0–100 score is a heuristic display only, not win probability and not a rejection threshold. Mandatory data validity, confirmed structure, momentum, calendar, macro conflict and actual structural R:R checks remain independent gates.
 
 ## Risk and validation
-Swing risk reference remains 1%. Minimum actual structural R:R is 1:2.5; 1:3 is preferred, not forced. TP must be a real opposing swing level. Broker spread, commission, swap and slippage must be checked before manual execution.
+Risk reference is 1% per trade. Minimum actual structural R:R is 1:2. SL uses confirmed swing structure plus 0.15 ATR buffer; TP uses the nearest opposing swing that meets minimum R:R. Broker spread, commission, swap and slippage must be checked before manual execution.
 
 Before live use, run chronological backtests with realistic transaction costs, out-of-sample and walk-forward validation, then paper/forward-test. Report win rate alongside expectancy in R, profit factor, maximum drawdown, sample size, MAE/MFE and confidence intervals. No filter set guarantees a higher win rate.
