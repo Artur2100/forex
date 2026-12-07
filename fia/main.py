@@ -152,6 +152,8 @@ def main():
         + f"\nНовых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}\n"
         f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered', []))}\n"
         f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}\n"
+        f"Обратный shadow-тест: TP {stats.get('inverse_wins', 0)} | SL {stats.get('inverse_losses', 0)} | "
+        f"закрыто {stats.get('inverse_closed', 0)} | net {stats.get('inverse_net_r', 0):.2f}R (не реальные сделки)\n"
         f"Расчёт риска: RUB, депозит-ориентир {ACCOUNT_BALANCE_RUB:.0f} ₽, риск {RISK_PER_TRADE_PCT:.1f}%."
     )
     if diagnostics:
