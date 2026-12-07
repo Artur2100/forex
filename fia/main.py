@@ -83,7 +83,7 @@ def main():
                     f"Движение Entry→SL на 0.01 лота: {execution['entry_to_sl_movement_quote']:.4f} {execution['quote_currency']} (без конвертации/комиссии/проскальзывания)\n"
                     f"SL проверяется по {execution['stop_trigger_side']}\n" if execution else
                     "Альфа-Форекс: справочный спред недоступен; проверь Bid/Ask в MT5\n")
-                 f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}\n"
+                 + f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}\n"
                  f"Ретест H1: {'да' if h1s.get('retest_confirmed') else 'нет'}\n{freshness}\n"
                  "Котировка внешнего источника, не MT5. Справочный спред не является текущим Bid/Ask; перед входом проверь обе цены в MT5. Объём рассчитай так, "
                  "чтобы риск по SL не превышал указанный лимит. Исполнение вручную.\n"
