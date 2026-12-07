@@ -1,5 +1,6 @@
 import unittest
 from fia.macro_agent import MacroContextAgent
+from fia.decision_agent import ChiefAnalyst
 from fia.correlation_agent import CorrelationAgent
 import pandas as pd
 
@@ -43,3 +44,41 @@ class AgentIntegrationTests(unittest.TestCase):
         ]
         result = CorrelationAgent().analyze(frames, decisions)
         self.assertEqual(result["filtered"], [])
+
+
+class PullbackSetupTests(unittest.TestCase):
+    def make_inputs(self, direction="LONG", d1="BULLISH"):
+        bullish = direction == "LONG"
+        technical = {
+            "D1": {"trend": d1},
+            "H4": {"ema_slope": "UP" if bullish else "DOWN"},
+            "H1": {"close": 1.1010 if bullish else 1.0990,
+                   "ema_fast": 1.1000, "ema_slow": 1.0980 if bullish else 1.1020,
+                   "atr": 0.0020, "rsi": 55 if bullish else 45, "adx": 16},
+        }
+        structure = {
+            "D1": {"trend": d1},
+            "H4": {"trend": "BULLISH" if bullish else "BEARISH"},
+            "H1": {"last_open": 1.0990 if bullish else 1.1010,
+                   "last_high": 1.1020 if bullish else 1.1010,
+                   "last_low": 1.0995 if bullish else 1.0980,
+                   "last_close": 1.1010 if bullish else 1.0990},
+        }
+        return technical, structure
+
+    def test_bullish_pullback_is_detected(self):
+        technical, structure = self.make_inputs("LONG")
+        self.assertEqual(ChiefAnalyst._pullback_direction(technical, structure), "LONG")
+
+    def test_bearish_pullback_is_detected(self):
+        technical, structure = self.make_inputs("SHORT", "BEARISH")
+        self.assertEqual(ChiefAnalyst._pullback_direction(technical, structure), "SHORT")
+
+    def test_opposing_daily_trend_blocks_pullback(self):
+        technical, structure = self.make_inputs("LONG", "BEARISH")
+        self.assertIsNone(ChiefAnalyst._pullback_direction(technical, structure))
+
+    def test_weak_adx_blocks_pullback(self):
+        technical, structure = self.make_inputs("LONG")
+        technical["H1"]["adx"] = 10
+        self.assertIsNone(ChiefAnalyst._pullback_direction(technical, structure))
