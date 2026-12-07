@@ -54,8 +54,9 @@ ECONOMIC_CALENDAR_VALIDATED = True
 FINAL_SIGNALS_ENABLED = True
 PREALERTS_ENABLED = True
 MIN_TREND_ALIGNMENT = 2
-MIN_REWARD_RISK = 2.0
+MIN_REWARD_RISK = 2.5
 RISK_PER_TRADE_PCT = 1.0
+MAX_FINAL_SIGNAL_AGE_MINUTES = 15
 
 # Stable Telegram/list numbering follows the insertion order of SYMBOLS.
 SYMBOL_NUMBERS = {symbol: index for index, symbol in enumerate(SYMBOLS, start=1)}
