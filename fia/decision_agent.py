@@ -10,6 +10,39 @@ class ChiefAnalyst:
         return {"swing_lows":[v for tf in ("D1","H4","H1") for v in (structure.get(tf) or {}).get("swing_lows",[])],
                 "swing_highs":[v for tf in ("D1","H4","H1") for v in (structure.get(tf) or {}).get("swing_highs",[])]}
 
+    @staticmethod
+    def _pullback_direction(technical, structure):
+        """Detect a completed H1 EMA-zone rejection in the H4 structural direction."""
+        d1, h4, h1 = (technical.get(k) for k in ("D1", "H4", "H1"))
+        sd1, sh4, sh1 = (structure.get(k) for k in ("D1", "H4", "H1"))
+        if not all((d1, h4, h1, sd1, sh4, sh1)):
+            return None
+        for trend, direction, slope in (("BULLISH", "LONG", "UP"), ("BEARISH", "SHORT", "DOWN")):
+            opposite = "BEARISH" if trend == "BULLISH" else "BULLISH"
+            if sh4.get("trend") != trend or sd1.get("trend") == opposite or h4.get("ema_slope") != slope:
+                continue
+            close, fast, slow = h1.get("close"), h1.get("ema_fast"), h1.get("ema_slow")
+            atr, rsi, adx = h1.get("atr"), h1.get("rsi"), h1.get("adx")
+            if any(v is None for v in (close, fast, slow, atr, rsi, adx)) or atr <= 0 or adx < 12:
+                continue
+            op, hi, lo, cl = (sh1.get(k) for k in ("last_open", "last_high", "last_low", "last_close"))
+            if any(v is None for v in (op, hi, lo, cl)):
+                continue
+            tolerance = atr * 0.10
+            if direction == "LONG":
+                touched = lo <= max(fast, slow) + tolerance
+                reaction = cl > op and cl > fast
+                momentum = 40 <= rsi <= 75
+                not_extended = close <= fast + atr * 1.2
+            else:
+                touched = hi >= min(fast, slow) - tolerance
+                reaction = cl < op and cl < fast
+                momentum = 25 <= rsi <= 60
+                not_extended = close >= fast - atr * 1.2
+            if touched and reaction and momentum and not_extended:
+                return direction
+        return None
+
     def decide(self, symbol, technical, news, macro, correlation, risk_agent, event_risk=None, structure=None):
         d1,h4,h1=(technical.get(k) for k in ("D1","H4","H1"))
         if not all((d1,h4,h1)):
@@ -36,7 +69,11 @@ class ChiefAnalyst:
                 if choch and retest and sweep:
                     technical_direction,setup_type=label,"CONFIRMED_REVERSAL"; break
         if technical_direction is None:
-            return {"status":"NO_CONFIRMED_SETUP","symbol":symbol,"reason":"No confirmed trend/reversal structure","structure":structure}
+            pullback_direction = self._pullback_direction(technical, structure)
+            if pullback_direction:
+                technical_direction, setup_type = pullback_direction, "PULLBACK_CONTINUATION"
+        if technical_direction is None:
+            return {"status":"NO_CONFIRMED_SETUP","symbol":symbol,"reason":"No confirmed trend, reversal or pullback setup","structure":structure}
 
         macro_bias=MacroContextAgent.directional_bias(symbol,macro or {})
         macro_direction=macro_bias.get("direction")
@@ -64,7 +101,8 @@ class ChiefAnalyst:
         if direction=="SHORT" and not 28<=rsi<=52:
             return {"status":"FILTERED","symbol":symbol,"direction":direction,"setup_type":setup_type,"reason":"H1 RSI outside short confirmation range"}
 
-        levels=risk_agent.provisional_levels(direction,h1["close"],h1["atr"],self._merged_structure(structure))
+        setup_risk_pct = 0.5 if setup_type == "PULLBACK_CONTINUATION" else None
+        levels=risk_agent.provisional_levels(direction,h1["close"],h1["atr"],self._merged_structure(structure),risk_pct=setup_risk_pct)
         if not levels:
             return {"status":"NO_VALID_STRUCTURE","symbol":symbol,"direction":direction,"setup_type":setup_type,
                     "reason":"Нет структурных SL/TP с фактическим R:R не ниже 1:2"}
