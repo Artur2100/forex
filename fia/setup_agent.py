@@ -45,6 +45,28 @@ class SetupAgent:
         rsi = h1.get("rsi")
         evidence = {}
 
+        # 0) Liquidity sweep & reclaim: wick through a confirmed swing, then close back beyond it.
+        h1s = (structure or {}).get("H1") or {}
+        sweep = h1s.get("liquidity_sweep")
+        swing_lows = h1s.get("swing_lows") or []
+        swing_highs = h1s.get("swing_highs") or []
+        if sweep == "BULLISH" and swing_lows:
+            level = float(swing_lows[-1])
+            lower_wick = min(op, close) - low
+            if low < level - atr * 0.05 and close > level and close > op and lower_wick >= atr * 0.15:
+                return "LONG", "LIQUIDITY_SWEEP_RECLAIM", {
+                    "sweep": "BELOW_SWING_LOW", "swept_level": level,
+                    "wick_atr": round(lower_wick / atr, 2),
+                    "note": "H1 swept a confirmed swing low and reclaimed it with a bullish close"}
+        if sweep == "BEARISH" and swing_highs:
+            level = float(swing_highs[-1])
+            upper_wick = high - max(op, close)
+            if high > level + atr * 0.05 and close < level and close < op and upper_wick >= atr * 0.15:
+                return "SHORT", "LIQUIDITY_SWEEP_RECLAIM", {
+                    "sweep": "ABOVE_SWING_HIGH", "swept_level": level,
+                    "wick_atr": round(upper_wick / atr, 2),
+                    "note": "H1 swept a confirmed swing high and reclaimed it with a bearish close"}
+
         # 1) Volatility breakout: compression must precede the breakout candle.
         if len(prior) >= 55 and adx is not None and adx >= 16:
             atr_short = float(atrs.iloc[-13:-1].mean())
@@ -113,7 +135,7 @@ class SetupAgent:
             h4.get("ema_slope") == slope,
             h1.get("ema_slope") == slope,
             bool(h1.get("adx") is not None and h1.get("adx") >= 20),
-            h1s.get("break_direction") == trend or h1s.get("retest_confirmed") is True,
+            h1s.get("break_direction") == trend or h1s.get("retest_confirmed") is True\n            or h1s.get("liquidity_sweep") == trend,
             (macro_bias or {}).get("direction") == direction,
         ]
         hits = sum(bool(v) for v in checks)
