@@ -21,6 +21,36 @@ class SetupAgentTests(unittest.TestCase):
             return SetupAgent.detect({"H1": frame}, technical or self.technical,
                                      structure or self.structure)
 
+    def test_bullish_liquidity_sweep_reclaim(self):
+        op = [1.1000] * 80
+        high = [1.1010] * 80
+        low = [1.0990] * 80
+        close = [1.1000] * 80
+        op[-1], high[-1], low[-1], close[-1] = 1.0992, 1.1001, 1.0985, 1.0998
+        frame = pd.DataFrame({"open": op, "high": high, "low": low, "close": close}, index=self.index)
+        structure = {
+            "H4": {"trend": "NEUTRAL"},
+            "H1": {"liquidity_sweep": "BULLISH", "swing_lows": [1.0990]},
+        }
+        direction, kind, meta = self.run_detect(frame, structure=structure)
+        self.assertEqual((direction, kind), ("LONG", "LIQUIDITY_SWEEP_RECLAIM"))
+        self.assertEqual(meta["sweep"], "BELOW_SWING_LOW")
+
+    def test_liquidity_sweep_without_reclaim_is_rejected(self):
+        op = [1.1000] * 80
+        high = [1.1010] * 80
+        low = [1.0990] * 80
+        close = [1.1000] * 80
+        op[-1], high[-1], low[-1], close[-1] = 1.0992, 1.0995, 1.0985, 1.0988
+        frame = pd.DataFrame({"open": op, "high": high, "low": low, "close": close}, index=self.index)
+        structure = {
+            "H4": {"trend": "NEUTRAL"},
+            "H1": {"liquidity_sweep": "BULLISH", "swing_lows": [1.0990]},
+        }
+        direction, kind, _ = self.run_detect(frame, structure=structure)
+        self.assertIsNone(direction)
+        self.assertIsNone(kind)
+
     def test_volatility_breakout_after_compression(self):
         close = [1.1000] * 80
         high = [1.1010] * 80
