@@ -84,7 +84,9 @@ class NewSafetyRegressionTests(unittest.TestCase):
                   "Bank of England","Bank of Japan","Swiss National Bank",
                   "Reserve Bank of New Zealand","Unknown","Unknown"]
         fake_feeds = [SimpleNamespace(bozo=False,entries=[],feed={"title":t}) for t in titles]
-        with patch("fia.news_agent.feedparser.parse", side_effect=fake_feeds):
+        fake_urls = [f"https://feed{i}.example/rss" for i in range(9)]
+        with patch("fia.news_agent.NEWS_FEEDS", fake_urls), \
+             patch("fia.news_agent.feedparser.parse", side_effect=fake_feeds):
             result = NewsAgent().analyze()
         self.assertFalse(result["ready"])
         self.assertNotIn("USD", result["covered_currencies"])
