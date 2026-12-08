@@ -47,7 +47,7 @@ class SetupAgentTests(unittest.TestCase):
             "H4": {"trend": "NEUTRAL"},
             "H1": {"liquidity_sweep": "BULLISH", "swing_lows": [1.0990]},
         }
-        direction, kind, _ = self.run_detect(frame, structure=structure)
+        direction, kind, _ = self.run_detect(frame, technical={"H1": {"adx": 10.0, "rsi": 55.0}}, structure=structure)
         self.assertIsNone(direction)
         self.assertIsNone(kind)
 
