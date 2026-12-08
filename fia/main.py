@@ -143,22 +143,33 @@ def main():
     save_state(state)
     stats = journal_summary(journal)
     wr = "н/д" if stats["win_rate_pct"] is None else f"{stats['win_rate_pct']:.1f}%"
-    blocked = sum(d["status"] in ("EVENT_RISK_BLOCK", "MACRO_NEWS_BLOCK", "DIRECTIONAL_CONFLICT", "CORRELATION_BLOCK") for d in decisions)
     final_count = sum(d["status"] == "FINAL_SIGNAL" for d in decisions)
+    status_counts, reason_counts = {}, {}
+    for decision in decisions:
+        status = decision.get("status", "UNKNOWN")
+        status_counts[status] = status_counts.get(status, 0) + 1
+        if status not in eligible:
+            reason = decision.get("reason", status)
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
     setup_counts = {kind: sum(d.get("setup_type") == kind and d["status"] in eligible for d in decisions)
                     for kind in ("TREND_FOLLOWING", "PULLBACK_CONTINUATION", "LIQUIDITY_SWEEP_RECLAIM", "VOLATILITY_BREAKOUT", "SESSION_BREAKOUT", "RANGE_TRADING")}
     digest = (
         f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | "
         + " | ".join(f"{k}: {v}" for k, v in setup_counts.items())
-        + f"\nНовых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}\n"
+        + f"\nНовых уведомлений: {len(messages)} | статусы: "
+        + " | ".join(f"{k}: {v}" for k, v in sorted(status_counts.items())) + "\n"
         f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered', []))}\n"
         f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}\n"
         f"Обратный shadow-тест: TP {stats.get('inverse_wins', 0)} | SL {stats.get('inverse_losses', 0)} | "
         f"закрыто {stats.get('inverse_closed', 0)} | net {stats.get('inverse_net_r', 0):.2f}R (не реальные сделки)\n"
         f"Расчёт риска: RUB, депозит-ориентир {ACCOUNT_BALANCE_RUB:.0f} ₽, риск {RISK_PER_TRADE_PCT:.1f}%."
     )
+    if reason_counts:
+        digest += "\n\nПричины отказов (все пары):\n" + "\n".join(
+            f"• {reason}: {count}" for reason, count in sorted(reason_counts.items(), key=lambda item: (-item[1], item[0]))
+        )
     if diagnostics:
-        digest += "\n\nДиагностика:\n" + "\n".join(diagnostics[:10])
+        digest += "\n\nПодробная диагностика:\n" + "\n".join(diagnostics)
     digest += "\n\n" + calendar_agent.upcoming_summary(calendar)
     headlines = news.get("items", [])[:6]
     if headlines:
@@ -167,6 +178,11 @@ def main():
     digest += (
         f"\n\nRSS: HIGH {news.get('high_impact_count', 0)} | MEDIUM {news.get('medium_impact_count', 0)}"
         f" | directional {news.get('directional_count', 0)} | ошибок {len(news.get('errors', []))}"
+        f"\nПокрытие новостей: {news.get('coverage_count', 0)}/8 валют "
+        f"(минимум {news.get('coverage_required', 6)}; USD обязателен) — "
+        f"{'OK' if news.get('coverage_ok') else 'НЕДОСТАТОЧНО'}"
+        f"\nПокрыты: {', '.join(news.get('covered_currencies', [])) or 'нет'}; "
+        f"нет покрытия: {', '.join(news.get('missing_currencies', [])) or 'нет'}"
         f"\nМакро-уклон: {macro.get('conclusion')}\nМетод: {macro.get('method')}"
     )
     if calendar.get("ready"):
