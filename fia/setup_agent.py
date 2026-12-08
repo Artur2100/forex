@@ -135,7 +135,8 @@ class SetupAgent:
             h4.get("ema_slope") == slope,
             h1.get("ema_slope") == slope,
             bool(h1.get("adx") is not None and h1.get("adx") >= 20),
-            h1s.get("break_direction") == trend or h1s.get("retest_confirmed") is True\n            or h1s.get("liquidity_sweep") == trend,
+            h1s.get("break_direction") == trend or h1s.get("retest_confirmed") is True
+            or h1s.get("liquidity_sweep") == trend,
             (macro_bias or {}).get("direction") == direction,
         ]
         hits = sum(bool(v) for v in checks)
