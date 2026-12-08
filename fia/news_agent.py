@@ -78,7 +78,7 @@ class NewsAgent:
     name = "News Intelligence Agent"
 
     def analyze(self):
-        now, items, errors, seen, feed_status = datetime.now(timezone.utc), [], set(), set(), []
+        now, items, errors, seen, feed_status = datetime.now(timezone.utc), [], [], set(), []
         covered_currencies = set()
         for url in NEWS_FEEDS:
             try:
