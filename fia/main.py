@@ -79,7 +79,8 @@ def main():
             strategy = {
                 "TREND_FOLLOWING": "TREND FOLLOWING",
                 "PULLBACK_CONTINUATION": "PULLBACK CONTINUATION",
-                "VOLATILITY_BREAKOUT": "VOLATILITY BREAKOUT",\n                "LIQUIDITY_SWEEP_RECLAIM": "LIQUIDITY SWEEP & RECLAIM",
+                "VOLATILITY_BREAKOUT": "VOLATILITY BREAKOUT",
+                "LIQUIDITY_SWEEP_RECLAIM": "LIQUIDITY SWEEP & RECLAIM",
                 "SESSION_BREAKOUT": "SESSION BREAKOUT",
                 "RANGE_TRADING": "RANGE TRADING",
             }.get(decision.get("setup_type"), str(decision.get("setup_type")))
@@ -94,12 +95,15 @@ def main():
             )
             if sizing and sizing.get("status") == "OK":
                 sizing_line = (
-                    f"Депозит для расчёта: {ACCOUNT_BALANCE_RUB:,.0f} ₽ · лимит риска: {sizing['risk_budget_rub']:.0f} ₽\n"
+                    f"Депозит для расчёта: {ACCOUNT_BALANCE_RUB:,.0f} ₽ · лимит риска: {sizing['risk_budget_rub']:.0f} ₽
+"
                     f"Расчётный объём: {sizing['recommended_lots']:.2f} лота · риск с издержками: "
-                    f"≈{sizing['estimated_risk_rub']:.0f} ₽\n"
+                    f"≈{sizing['estimated_risk_rub']:.0f} ₽
+"
                     f"На 1.00 лот: SL {sizing['stop_loss_per_lot_rub']:.0f} ₽ + спред "
                     f"{sizing['spread_per_lot_rub']:.0f} ₽ + буфер проскальзывания "
-                    f"{sizing['slippage_buffer_per_lot_rub']:.0f} ₽\n"
+                    f"{sizing['slippage_buffer_per_lot_rub']:.0f} ₽
+"
                     f"Курс {sizing['quote_currency']}/RUB: {sizing['quote_to_rub']:.4f} (внешний дневной ориентир)"
                 )
             elif sizing:
@@ -115,23 +119,40 @@ def main():
                 if execution else "Справочный спред недоступен; проверь Bid/Ask в MT5"
             )
             msg = (
-                f"{heading}\n{symbol} · {side}\nСтратегия: {strategy}\n"
-                f"Entry-ориентир: {fmt_price(levels['entry_reference'])}\n"
-                f"Stop Loss: {fmt_price(levels['stop_loss'])}\n"
-                f"Take Profit: {fmt_price(levels['take_profit'])}\n"
+                f"{heading}
+{symbol} · {side}
+Стратегия: {strategy}
+"
+                f"Entry-ориентир: {fmt_price(levels['entry_reference'])}
+"
+                f"Stop Loss: {fmt_price(levels['stop_loss'])}
+"
+                f"Take Profit: {fmt_price(levels['take_profit'])}
+"
                 f"R:R gross 1:{levels['rr_target']:.2f} · net estimate 1:{levels['net_rr_estimate']:.2f} · "
-                f"риск до {levels.get('risk_pct_reference', RISK_PER_TRADE_PCT):.1f}%\n"
+                f"риск до {levels.get('risk_pct_reference', RISK_PER_TRADE_PCT):.1f}%
+"
                 f"Score: {decision['quality_score']}/100 · Confluence: +{decision.get('confluence_bonus', 0)} "
-                f"({decision.get('confluence_hits', 0)}/{decision.get('confluence_total', 6)})\n{macro_line}\n"
-                f"{spread_line}\n{ sizing_line }\n"
+                f"({decision.get('confluence_hits', 0)}/{decision.get('confluence_total', 6)})
+{macro_line}
+"
+                f"{spread_line}
+{ sizing_line }
+"
                 f"Допустимое отклонение от Entry: не более {entry_deviation_pips:.1f} пипса. "
-                "Если цена ушла дальше — НЕ входить по рынку. Если внутри диапазона, пересчитать риск от фактической цены.\n"
-                f"Стоп: H4 структура + буфер ATR/спред · TP: D1/H4 структура\n"
-                f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}\n"
-                f"Ретест H1: {'да' if h1s.get('retest_confirmed') else 'нет'}\n{freshness}\n"
+                "Если цена ушла дальше — НЕ входить по рынку. Если внутри диапазона, пересчитать риск от фактической цены.
+"
+                f"Стоп: H4 структура + буфер ATR/спред · TP: D1/H4 структура
+"
+                f"Структура H4: {h4s.get('break_type') or '—'} · H1: {h1s.get('break_type') or '—'}
+"
+                f"Ретест H1: {'да' if h1s.get('retest_confirmed') else 'нет'}
+{freshness}
+"
                 "ВАЖНО: расчётный спред и RUB-конвертация — внешние ориентиры, не котировки MT5. "
                 "Перед обычным рыночным ордером на телефоне проверь Bid/Ask; BUY открывается по Ask, SELL по Bid. "
-                "Стоп может исполниться хуже цены SL при гэпе/проскальзывании. Не расширяй SL после входа.\n"
+                "Стоп может исполниться хуже цены SL при гэпе/проскальзывании. Не расширяй SL после входа.
+"
                 f"{SYMBOL_NUMBERS[symbol]}"
             )
             messages.append(msg)
@@ -147,36 +168,61 @@ def main():
     setup_counts = {kind: sum(d.get("setup_type") == kind and d["status"] in eligible for d in decisions)
                     for kind in ("TREND_FOLLOWING", "PULLBACK_CONTINUATION", "LIQUIDITY_SWEEP_RECLAIM", "VOLATILITY_BREAKOUT", "SESSION_BREAKOUT", "RANGE_TRADING")}
     digest = (
-        f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | "
+        f"Скан {now}
+Пар: {len(SYMBOLS)} | финальных условий: {final_count} | "
         + " | ".join(f"{k}: {v}" for k, v in setup_counts.items())
-        + f"\nНовых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}\n"
-        f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered', []))}\n"
-        f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}\n"
+        + f"
+Новых уведомлений: {len(messages)} | заблокировано фильтрами: {blocked}
+"
+        f"Корреляция: {correlation.get('status')} | исключено пар: {len(correlation.get('filtered', []))}
+"
+        f"Журнал: {stats['total_alerts']} | открыто: {stats['open']} | TP: {stats['wins']} | SL: {stats['losses']} | WR: {wr}
+"
         f"Обратный shadow-тест: TP {stats.get('inverse_wins', 0)} | SL {stats.get('inverse_losses', 0)} | "
-        f"закрыто {stats.get('inverse_closed', 0)} | net {stats.get('inverse_net_r', 0):.2f}R (не реальные сделки)\n"
+        f"закрыто {stats.get('inverse_closed', 0)} | net {stats.get('inverse_net_r', 0):.2f}R (не реальные сделки)
+"
         f"Расчёт риска: RUB, депозит-ориентир {ACCOUNT_BALANCE_RUB:.0f} ₽, риск {RISK_PER_TRADE_PCT:.1f}%."
     )
     if diagnostics:
-        digest += "\n\nДиагностика:\n" + "\n".join(diagnostics[:10])
-    digest += "\n\n" + calendar_agent.upcoming_summary(calendar)
+        digest += "
+
+Диагностика:
+" + "
+".join(diagnostics[:10])
+    digest += "
+
+" + calendar_agent.upcoming_summary(calendar)
     headlines = news.get("items", [])[:6]
     if headlines:
-        digest += "\n\nНовости (приоритетные):\n" + "\n".join(
+        digest += "
+
+Новости (приоритетные):
+" + "
+".join(
             f"• [{x['impact']}/{x.get('stance', 'NEUTRAL')}] {x['title']} ({x['source']})" for x in headlines)
     digest += (
-        f"\n\nRSS: HIGH {news.get('high_impact_count', 0)} | MEDIUM {news.get('medium_impact_count', 0)}"
+        f"
+
+RSS: HIGH {news.get('high_impact_count', 0)} | MEDIUM {news.get('medium_impact_count', 0)}"
         f" | directional {news.get('directional_count', 0)} | ошибок {len(news.get('errors', []))}"
-        f"\nМакро-уклон: {macro.get('conclusion')}\nМетод: {macro.get('method')}"
+        f"
+Макро-уклон: {macro.get('conclusion')}
+Метод: {macro.get('method')}"
     )
     if calendar.get("ready"):
-        digest += f"\nКалендарь: {calendar.get('provider', 'unknown')}."
+        digest += f"
+Календарь: {calendar.get('provider', 'unknown')}."
         if calendar.get("coverage_warning"):
-            digest += f"\n⚠️ {calendar['coverage_warning']}"
+            digest += f"
+⚠️ {calendar['coverage_warning']}"
         if calendar.get("errors"):
-            digest += "\nПервичный источник недоступен: " + "; ".join(calendar["errors"][:1])
+            digest += "
+Первичный источник недоступен: " + "; ".join(calendar["errors"][:1])
     else:
-        digest += "\nКалендарь недоступен: новые финальные сигналы заблокированы."
-    digest += "\nВремя событий UTC. Новости не заменяют экономический календарь."
+        digest += "
+Календарь недоступен: новые финальные сигналы заблокированы."
+    digest += "
+Время событий UTC. Новости не заменяют экономический календарь."
     # Telegram receives only actionable signal messages, or one concise
     # no-entry notice. Full diagnostics remain in the GitHub Actions log.
     if messages:
