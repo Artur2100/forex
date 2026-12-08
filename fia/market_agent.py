@@ -66,8 +66,17 @@ class MarketAgent:
 
         grouped = frame.resample("4h", origin="epoch", label="left", closed="left")
         result = grouped.agg(columns)
-        counts = grouped["close"].count()
-        result = result[counts >= 4].dropna(subset=["open", "high", "low", "close"])
+
+        # Four observations are not enough: all four expected hourly timestamps
+        # must be present, otherwise a gap could create a synthetic H4 candle.
+        valid_starts = []
+        for start in grouped.groups:
+            expected = pd.date_range(start=start, periods=4, freq="h", tz=start.tz)
+            actual = frame.index[(frame.index >= start) & (frame.index < start + pd.Timedelta(hours=4))]
+            if len(actual) == 4 and actual.equals(expected):
+                valid_starts.append(start)
+        result = result.loc[result.index.intersection(valid_starts)]
+        result = result.dropna(subset=["open", "high", "low", "close"])
 
         # A bar labelled 08:00 is complete only at 12:00 UTC.
         latest_completed_start = now.floor("4h") - pd.Timedelta(hours=4)
