@@ -18,11 +18,14 @@ SOURCE_ASSETS = {
     "federal reserve":{"USD"}, "bank of japan":{"JPY"}, "bank of england":{"GBP"},
     "bank of canada":{"CAD"}, "reserve bank of australia":{"AUD"},
     "swiss national bank":{"CHF"}, "european central bank":{"EUR"},
-    "reserve bank of new zealand":{"NZD"},
+    "reserve bank of new zealand":{"NZD"}, "bls.gov":{"USD"},
 }
-# Direction is assigned only for explicit central-bank policy language, never generic news sentiment.
+REQUIRED_CURRENCIES = {"USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD"}
+MIN_CURRENCY_COVERAGE = 6
+
 HAWKISH = (r"\b(hawkish|higher for longer|further rate hikes|additional rate increases|tighten monetary policy|tightening bias|raise interest rates|increase the policy rate)\b",)
 DOVISH = (r"\b(dovish|rate cuts|cut interest rates|lower the policy rate|ease monetary policy|easing bias|monetary easing|begin rate reductions)\b",)
+
 
 def _published(entry):
     for field in ("published_parsed", "updated_parsed", "created_parsed"):
@@ -34,6 +37,13 @@ def _published(entry):
             except (TypeError, ValueError, OverflowError):
                 pass
     return None
+
+
+def _source_currencies(source, url=""):
+    text = f"{source} {url}".lower()
+    return sorted({currency for institution, currencies in SOURCE_ASSETS.items()
+                   if institution in text for currency in currencies})
+
 
 def classify(title, source="", summary=""):
     text = re.sub(r"\s+", " ", f"{title} {summary}").strip().lower()
@@ -63,40 +73,68 @@ def classify(title, source="", summary=""):
                 assets.update(currencies)
     return impact, sorted(assets), matched, stance
 
+
 class NewsAgent:
     name = "News Intelligence Agent"
+
     def analyze(self):
-        now, items, errors, seen, feed_status = datetime.now(timezone.utc), [], [], set(), []
+        now, items, errors, seen, feed_status = datetime.now(timezone.utc), [], set(), set(), []
+        covered_currencies = set()
         for url in NEWS_FEEDS:
             try:
-                feed = feedparser.parse(url, request_headers={"User-Agent":"ForexIntelligenceAgent/1.0"})
+                feed = feedparser.parse(url, request_headers={"User-Agent": "ForexIntelligenceAgent/1.0"})
                 if getattr(feed, "bozo", False) and not feed.entries:
                     raise RuntimeError(str(feed.bozo_exception))
-                source, accepted = feed.feed.get("title", url), 0
+                source = feed.feed.get("title", url)
+                source_currencies = _source_currencies(source, url)
+                covered_currencies.update(source_currencies)
+                accepted = 0
                 for entry in feed.entries[:NEWS_MAX_ITEMS_PER_FEED]:
                     title, link = entry.get("title", "").strip(), entry.get("link", "")
-                    if not title: continue
+                    if not title:
+                        continue
                     identity = link or title.lower()
-                    if identity in seen: continue
+                    if identity in seen:
+                        continue
                     published = _published(entry)
-                    age = None if published is None else (now-published).total_seconds()/3600
-                    if age is not None and (age < -2 or age > NEWS_MAX_AGE_HOURS): continue
+                    age = None if published is None else (now - published).total_seconds() / 3600
+                    if age is not None and (age < -2 or age > NEWS_MAX_AGE_HOURS):
+                        continue
                     seen.add(identity)
                     summary = re.sub(r"<[^>]+>", " ", entry.get("summary", ""))[:500]
                     impact, assets, matched, stance = classify(title, source, summary)
-                    items.append({"title":title,"link":link,"published":published.isoformat() if published else entry.get("published",entry.get("updated","Unknown time")),
-                                  "age_hours":round(age,1) if age is not None else None,"source":source,
-                                  "impact":impact,"assets":assets,"matched_topics":matched,"stance":stance,"summary":summary})
+                    items.append({
+                        "title": title, "link": link,
+                        "published": published.isoformat() if published else entry.get("published", entry.get("updated", "Unknown time")),
+                        "age_hours": round(age, 1) if age is not None else None,
+                        "source": source, "impact": impact, "assets": assets,
+                        "matched_topics": matched, "stance": stance, "summary": summary,
+                    })
                     accepted += 1
-                feed_status.append({"source":source,"accepted":accepted,"ok":True})
+                feed_status.append({"source": source, "accepted": accepted, "ok": True,
+                                    "currencies": source_currencies})
             except Exception as exc:
                 errors.append(f"{url}: {exc}")
-                feed_status.append({"source":url,"accepted":0,"ok":False})
-        rank={"HIGH":0,"MEDIUM":1,"INFO":2,"LOW":3}
-        items.sort(key=lambda x:(rank[x["impact"]],x["age_hours"] if x["age_hours"] is not None else 99999))
-        items=items[:NEWS_MAX_ITEMS]
-        return {"ready":any(x["ok"] for x in feed_status),"items":items,"errors":errors,"feed_status":feed_status,
-                "high_impact_count":sum(x["impact"]=="HIGH" for x in items),
-                "medium_impact_count":sum(x["impact"]=="MEDIUM" for x in items),
-                "directional_count":sum(x["stance"]!="NEUTRAL" for x in items),
-                "coverage_note":"Official RSS monitoring. Directional bias is emitted only for explicit hawkish/dovish central-bank language; generic headlines are not directional."}
+                feed_status.append({"source": url, "accepted": 0, "ok": False,
+                                    "currencies": _source_currencies("", url)})
+        rank = {"HIGH": 0, "MEDIUM": 1, "INFO": 2, "LOW": 3}
+        items.sort(key=lambda x: (rank[x["impact"]], x["age_hours"] if x["age_hours"] is not None else 99999))
+        items = items[:NEWS_MAX_ITEMS]
+        missing = sorted(REQUIRED_CURRENCIES - covered_currencies)
+        coverage_ok = len(covered_currencies) >= MIN_CURRENCY_COVERAGE and "USD" in covered_currencies
+        return {
+            "ready": coverage_ok,
+            "coverage_ok": coverage_ok,
+            "coverage_count": len(covered_currencies),
+            "coverage_required": MIN_CURRENCY_COVERAGE,
+            "covered_currencies": sorted(covered_currencies),
+            "missing_currencies": missing,
+            "items": items, "errors": errors, "feed_status": feed_status,
+            "high_impact_count": sum(x["impact"] == "HIGH" for x in items),
+            "medium_impact_count": sum(x["impact"] == "MEDIUM" for x in items),
+            "directional_count": sum(x["stance"] != "NEUTRAL" for x in items),
+            "coverage_note": (
+                f"RSS coverage: {len(covered_currencies)}/8 currencies; USD required; "
+                f"minimum {MIN_CURRENCY_COVERAGE}. Missing: {', '.join(missing) or 'none'}."
+            ),
+        }
