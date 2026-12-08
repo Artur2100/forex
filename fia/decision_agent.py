@@ -72,7 +72,7 @@ class ChiefAnalyst:
             technical_direction, setup_type, setup_meta = SetupAgent.detect(frames, technical, structure)
         if technical_direction is None:
             return {"status": "NO_CONFIRMED_SETUP", "symbol": symbol,
-                    "reason": "No confirmed trend, pullback, volatility breakout, session breakout or range setup",
+                    "reason": "No confirmed trend, pullback, liquidity sweep/reclaim, volatility breakout, session breakout or range setup",
                     "structure": structure}
 
         macro_bias = MacroContextAgent.directional_bias(symbol, macro or {})
@@ -97,7 +97,7 @@ class ChiefAnalyst:
                     "setup_type": setup_type, "reason": "H4/H1 EMA slope does not support trend"}
         adx, rsi = h1.get("adx"), h1.get("rsi")
         min_adx = {"TREND_FOLLOWING": 15, "PULLBACK_CONTINUATION": 12,
-                   "VOLATILITY_BREAKOUT": 16, "SESSION_BREAKOUT": 14, "RANGE_TRADING": 0}.get(setup_type, 15)
+                   "VOLATILITY_BREAKOUT": 16, "SESSION_BREAKOUT": 14, "RANGE_TRADING": 0,\n                   "LIQUIDITY_SWEEP_RECLAIM": 0}.get(setup_type, 15)
         if adx is None or rsi is None or adx < min_adx:
             return {"status": "FILTERED", "symbol": symbol, "direction": technical_direction,
                     "setup_type": setup_type, "reason": "H1 momentum/ADX confirmation weak or unavailable"}
