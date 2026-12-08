@@ -79,7 +79,7 @@ def main():
             strategy = {
                 "TREND_FOLLOWING": "TREND FOLLOWING",
                 "PULLBACK_CONTINUATION": "PULLBACK CONTINUATION",
-                "VOLATILITY_BREAKOUT": "VOLATILITY BREAKOUT",
+                "VOLATILITY_BREAKOUT": "VOLATILITY BREAKOUT",\n                "LIQUIDITY_SWEEP_RECLAIM": "LIQUIDITY SWEEP & RECLAIM",
                 "SESSION_BREAKOUT": "SESSION BREAKOUT",
                 "RANGE_TRADING": "RANGE TRADING",
             }.get(decision.get("setup_type"), str(decision.get("setup_type")))
@@ -145,7 +145,7 @@ def main():
     blocked = sum(d["status"] in ("EVENT_RISK_BLOCK", "MACRO_NEWS_BLOCK", "DIRECTIONAL_CONFLICT", "CORRELATION_BLOCK") for d in decisions)
     final_count = sum(d["status"] == "FINAL_SIGNAL" for d in decisions)
     setup_counts = {kind: sum(d.get("setup_type") == kind and d["status"] in eligible for d in decisions)
-                    for kind in ("TREND_FOLLOWING", "PULLBACK_CONTINUATION", "VOLATILITY_BREAKOUT", "SESSION_BREAKOUT", "RANGE_TRADING")}
+                    for kind in ("TREND_FOLLOWING", "PULLBACK_CONTINUATION", "LIQUIDITY_SWEEP_RECLAIM", "VOLATILITY_BREAKOUT", "SESSION_BREAKOUT", "RANGE_TRADING")}
     digest = (
         f"Скан {now}\nПар: {len(SYMBOLS)} | финальных условий: {final_count} | "
         + " | ".join(f"{k}: {v}" for k, v in setup_counts.items())
